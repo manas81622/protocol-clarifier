@@ -207,198 +207,127 @@ export default function ProtocolClarifierWorkbench() {
   };
 
   return (
-    <div className="paper-grain flex min-h-screen flex-col bg-[#FAF9F6] text-[#1A1917]">
+    <div className="sunlit-mesh flex min-h-screen flex-col bg-[#F8FAFC] text-slate-900">
       <TopHeader activeView={activeView} onChangeView={handleViewChange} />
 
       <main className="flex-1">
         {activeView === 'search' && (
-          <div className="mx-auto max-w-[1180px] px-6 lg:px-8">
-            {/* Left-aligned editorial masthead */}
-            <section className="grid gap-10 pb-8 pt-10 lg:grid-cols-[minmax(0,1fr)_260px] lg:pt-11">
-              <div className="max-w-[760px]">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0F4C5C]">
-                  ClinicalTrials.gov API v2 · Deterministic eligibility audit
-                </p>
-
-                <h1 className="mt-4 font-serif text-4xl font-medium leading-[1.12] tracking-[-0.02em] text-[#1A1917] sm:text-[2.75rem]">
-                  Find recruiting trials your labs actually clear.
-                </h1>
-
-                <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-[#57534E] sm:text-base">
-                  Search in plain English, then see each protocol&rsquo;s inclusion and exclusion
-                  thresholds checked line by line against the patient&rsquo;s labs&mdash;with the exact
-                  rule quoted, and no LLM guesswork.
-                </p>
+          <div className="mx-auto max-w-6xl px-6">
+            {/* Compact, punchy hero */}
+            <section className="pb-5 pt-7 text-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-teal-200/70 bg-white/80 px-3 py-1 text-[11.5px] font-semibold text-teal-800 shadow-sm backdrop-blur">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+                ClinicalTrials.gov API v2 · Hybrid retrieval · Deterministic eligibility audit
               </div>
+              <h1 className="mx-auto mt-3 font-display text-[34px] font-extrabold leading-[1.1] tracking-[-0.03em] text-slate-900 sm:text-[40px]">
+                Find trials your labs <span className="brand-text-gradient">actually clear.</span>
+              </h1>
+              <p className="mx-auto mt-2.5 max-w-2xl text-[14.5px] leading-relaxed text-slate-600">
+                Plain-English search over recruiting trials, with every protocol threshold checked
+                against the patient&rsquo;s labs&mdash;no LLM guesswork.
+              </p>
 
-              {/* Colophon-style method notes */}
-              <aside className="hidden border-l border-[#E6E3DC] pl-6 text-[12.5px] leading-relaxed text-[#57534E] lg:block">
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#78716C]">
-                  How a result is ranked
-                </p>
-                <ol className="mt-3 space-y-2.5">
-                  <li className="flex gap-2.5">
-                    <span className="font-serif italic text-[#0F4C5C]">i.</span>
-                    <span>Lexical <span className="font-mono text-[11.5px]">tsvector</span> and dense <span className="font-mono text-[11.5px]">pgvector</span> retrieval.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-serif italic text-[#0F4C5C]">ii.</span>
-                    <span>Reciprocal Rank Fusion, then cross-encoder reranking.</span>
-                  </li>
-                  <li className="flex gap-2.5">
-                    <span className="font-serif italic text-[#0F4C5C]">iii.</span>
-                    <span>Deterministic lab-threshold audit of every parsed criterion.</span>
-                  </li>
-                </ol>
-              </aside>
+              <form
+                onSubmit={handleSearchSubmit}
+                role="search"
+                className="mx-auto mt-5 flex max-w-3xl items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 pl-4 shadow-md shadow-slate-900/[0.04] transition-all focus-within:border-teal-400 focus-within:ring-4 focus-within:ring-teal-500/10"
+              >
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" className="shrink-0 text-slate-400" aria-hidden="true">
+                  <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.7" />
+                  <path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Clinical trial search query"
+                  placeholder="Describe condition, stage, biomarker, or prior treatment…"
+                  className="min-w-0 flex-1 bg-transparent px-2 py-2 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="brand-gradient inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13.5px] font-bold text-white shadow-glow transition-all hover:brightness-105 disabled:opacity-60"
+                >
+                  {loading ? 'Searching…' : 'Search'}
+                  {!loading && (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M3 8H13M9 4L13 8L9 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </button>
+              </form>
+
+              <div className="mx-auto mt-3.5 max-w-6xl text-left">
+                <PatientProfileDrawer
+                  profile={profile}
+                  activePresetId={activePresetId}
+                  mode={mode}
+                  constraintMode={constraintMode}
+                  phase={phase}
+                  status={status}
+                  location={location}
+                  isOpen={drawerOpen}
+                  onToggleOpen={() => setDrawerOpen((prev) => !prev)}
+                  onSelectPreset={handleSelectPreset}
+                  onUpdateField={handleUpdateField}
+                  onClearProfile={handleClearProfile}
+                  onChangeMode={setMode}
+                  onChangeConstraintMode={setConstraintMode}
+                  onChangePhase={setPhase}
+                  onChangeStatus={setStatus}
+                  onChangeLocation={setLocation}
+                  onApply={() => void executeSingleSearch()}
+                />
+              </div>
             </section>
 
-            {/* Full-width tactile search bar */}
-            <form
-              onSubmit={handleSearchSubmit}
-              role="search"
-              className="flex items-center gap-2 rounded-xl border border-[#DCD8CF] bg-white p-1.5 pl-4 shadow-sm transition-colors focus-within:border-[#0F4C5C] focus-within:ring-4 focus-within:ring-[#0F4C5C]/10"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 20 20"
-                fill="none"
-                className="shrink-0 text-[#78716C]"
-                aria-hidden="true"
-              >
-                <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="Clinical trial search query"
-                placeholder="Describe condition, stage, biomarker, or prior treatment…"
-                className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-[15px] text-[#1A1917] placeholder:text-[#A8A29E] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="shrink-0 rounded-lg bg-[#0F4C5C] px-4 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#0B3B48] disabled:opacity-60 sm:px-5"
-              >
-                {loading ? 'Searching…' : 'Search trials'}
-              </button>
-            </form>
-
-            <PatientProfileDrawer
-              profile={profile}
-              activePresetId={activePresetId}
-              mode={mode}
-              constraintMode={constraintMode}
-              phase={phase}
-              status={status}
-              location={location}
-              isOpen={drawerOpen}
-              onToggleOpen={() => setDrawerOpen((prev) => !prev)}
-              onSelectPreset={handleSelectPreset}
-              onUpdateField={handleUpdateField}
-              onClearProfile={handleClearProfile}
-              onChangeMode={setMode}
-              onChangeConstraintMode={setConstraintMode}
-              onChangePhase={setPhase}
-              onChangeStatus={setStatus}
-              onChangeLocation={setLocation}
-              onApply={() => void executeSingleSearch()}
-            />
-
-            {/* Results: manuscript column with a narrow index margin */}
-            <section className="grid gap-10 pb-24 pt-8 lg:grid-cols-[200px_minmax(0,1fr)]">
-              <aside className="hidden lg:block">
-                <div className="sticky top-[96px] border-t-2 border-[#1A1917] pt-3">
-                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#78716C]">
-                    Result set
-                  </p>
-                  {singleResp ? (
-                    <dl className="mt-3 space-y-3 text-[12.5px]">
-                      <div>
-                        <dt className="text-[#78716C]">Trials ranked</dt>
-                        <dd className="font-mono text-[15px] tabular-nums text-[#1A1917]">
-                          {singleResp.results.length}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[#78716C]">Retrieval stage</dt>
-                        <dd className="text-[#1A1917]">{MODE_META[singleResp.mode].short}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[#78716C]">Constraint policy</dt>
-                        <dd className="text-[#1A1917]">{CONSTRAINT_META[singleResp.constraintMode].label}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[#78716C]">End-to-end latency</dt>
-                        <dd className="font-mono tabular-nums text-[#1A1917]">
-                          {Math.round(singleResp.timingsMs.totalMs)} ms
-                        </dd>
-                      </div>
-                      <div className="border-t border-[#E6E3DC] pt-3">
-                        <dt className="text-[#78716C]">Audit legend</dt>
-                        <dd className="mt-1.5 space-y-1">
-                          <span className="flex items-center gap-2 text-[#15653B]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#15653B]" /> Clears
-                          </span>
-                          <span className="flex items-center gap-2 text-[#A62626]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#A62626]" /> Mismatch
-                          </span>
-                          <span className="flex items-center gap-2 text-[#92570D]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#92570D]" /> Unverified
-                          </span>
-                        </dd>
-                      </div>
-                    </dl>
-                  ) : (
-                    <p className="mt-3 text-[12.5px] text-[#78716C]">Awaiting results…</p>
-                  )}
+            {/* Results */}
+            <section className="mx-auto max-w-5xl pb-20 pt-3">
+              {error && (
+                <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+                  Unable to reach the search API ({error}). Ensure the local NestJS and ML
+                  services are running.
                 </div>
-              </aside>
+              )}
 
-              <div className="min-w-0">
-                {error && (
-                  <div className="mb-6 rounded-lg border border-[#A62626]/25 bg-[#FDF2F2] px-5 py-4 text-sm text-[#A62626]">
-                    Unable to reach the search API ({error}). Ensure the local NestJS and ML
-                    services are running.
-                  </div>
-                )}
-
-                {singleResp && (
-                  <>
-                    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E3DC] pb-3">
-                      <h2 className="font-serif text-[22px] font-medium text-[#1A1917]">
-                        Ranked trials
-                        <span className="ml-2 font-sans text-[13px] font-normal text-[#78716C]">
-                          for &ldquo;{singleResp.query}&rdquo;
-                        </span>
-                      </h2>
-                      <span className="font-mono text-[12px] tabular-nums text-[#78716C] lg:hidden">
-                        {singleResp.results.length} trials · {Math.round(singleResp.timingsMs.totalMs)} ms
+              {singleResp && (
+                <>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+                    <h2 className="font-display text-[15px] font-bold tracking-[-0.01em] text-slate-900">
+                      {singleResp.results.length} ranked trials
+                      <span className="ml-2 font-sans text-[13px] font-normal text-slate-500">
+                        for &ldquo;{singleResp.query}&rdquo;
+                      </span>
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold">
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-600 ring-1 ring-slate-200">
+                        {MODE_META[singleResp.mode].short}
+                      </span>
+                      <span className="rounded-full bg-white px-2.5 py-1 text-slate-600 ring-1 ring-slate-200">
+                        {CONSTRAINT_META[singleResp.constraintMode].label}
+                      </span>
+                      <span className="rounded-full bg-teal-50 px-2.5 py-1 font-mono tabular-nums text-teal-700 ring-1 ring-teal-200/70">
+                        {Math.round(singleResp.timingsMs.totalMs)} ms
                       </span>
                     </div>
+                  </div>
 
-                    <div className="space-y-5">
-                      {singleResp.results.map((trial, index) => (
-                        <TrialCard key={trial.nctId} trial={trial} rank={index + 1} />
-                      ))}
-                    </div>
-                  </>
-                )}
-
-                {!singleResp && !error && loading && (
-                  <div className="space-y-5">
-                    {[0, 1, 2].map((i) => (
-                      <div
-                        key={i}
-                        className="h-56 animate-pulse rounded-xl border border-[#E6E3DC] bg-white"
-                      />
+                  <div className="space-y-4">
+                    {singleResp.results.map((trial, index) => (
+                      <TrialCard key={trial.nctId} trial={trial} rank={index + 1} />
                     ))}
                   </div>
-                )}
-              </div>
+                </>
+              )}
+
+              {!singleResp && !error && loading && (
+                <div className="space-y-4">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-56 animate-pulse rounded-2xl border border-slate-200/80 bg-white" />
+                  ))}
+                </div>
+              )}
             </section>
           </div>
         )}
@@ -416,16 +345,16 @@ export default function ProtocolClarifierWorkbench() {
         {activeView === 'benchmarks' && <BenchmarkView benchmark={benchmark} />}
       </main>
 
-      <footer className="border-t border-[#E6E3DC] bg-[#FAF9F6]">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-[12px] text-[#78716C] lg:px-8">
+      <footer className="border-t border-slate-200/70 bg-white/70">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-7 text-xs text-slate-500">
           <div className="flex items-center gap-2.5">
-            <BrandMark size={22} />
-            <span className="font-serif text-[15px] font-semibold text-[#1A1917]">Protocol Clarifier</span>
+            <BrandMark size={24} />
+            <span className="font-display text-[14px] font-bold tracking-[-0.02em] text-slate-800">Protocol Clarifier</span>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span>PostgreSQL tsvector + pgvector</span>
             <span>TREC Clinical Trials 2021</span>
-            <span className="italic">Research prototype · Not medical advice</span>
+            <span>Research prototype · Not medical advice</span>
           </div>
         </div>
       </footer>

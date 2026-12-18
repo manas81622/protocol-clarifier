@@ -6,24 +6,13 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
-        serif: ['var(--font-newsreader)', 'Iowan Old Style', 'Georgia', 'serif'],
+        display: ['var(--font-jakarta)', 'var(--font-inter)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-jetbrains-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
-      colors: {
-        paper: '#FAF9F6',
-        rule: '#E6E3DC',
-        ink: '#1A1917',
-        'ink-2': '#57534E',
-        'ink-3': '#78716C',
-        teal: {
-          DEFAULT: '#0F4C5C',
-          deep: '#0B3B48',
-          tint: '#EFF6F5',
-        },
-      },
       boxShadow: {
-        paper: '0 1px 2px rgba(28, 25, 23, 0.04)',
-        'paper-md': '0 1px 2px rgba(28, 25, 23, 0.05), 0 6px 20px -8px rgba(28, 25, 23, 0.08)',
+        card: '0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03)',
+        'card-hover': '0 12px 28px -10px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04)',
+        glow: '0 8px 20px -8px rgba(13, 148, 136, 0.55)',
       },
     },
   },

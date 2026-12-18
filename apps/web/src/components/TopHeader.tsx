@@ -12,75 +12,51 @@ interface TopHeaderProps {
 const NAV_ITEMS: Array<{ id: ActiveView; label: string }> = [
   { id: 'search', label: 'Trial Search' },
   { id: 'compare', label: 'Compare' },
-  { id: 'benchmarks', label: 'TREC Evaluation' },
+  { id: 'benchmarks', label: 'Benchmarks' },
 ];
 
-/**
- * Clinical-document + botanical-cross emblem.
- * A protocol page with a folded corner, ruled text lines, and a small
- * apothecary cross with two leaf strokes at its base.
- */
-export function BrandMark({ size = 30 }: { size?: number }) {
+/** Rounded gradient badge with a white clinical pulse + crosshair mark. */
+export function BrandMark({ size = 34 }: { size?: number }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+    <span
+      className="brand-gradient inline-flex shrink-0 items-center justify-center rounded-xl shadow-glow ring-1 ring-white/40"
+      style={{ width: size, height: size }}
       aria-hidden="true"
-      className="shrink-0"
     >
-      <path
-        d="M7 3.5H19.5L25 9V28.5H7V3.5Z"
-        stroke="#0F4C5C"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M19.5 3.5V9H25" stroke="#0F4C5C" strokeWidth="1.6" strokeLinejoin="round" />
-      <path d="M10.5 13H21.5" stroke="#0F4C5C" strokeWidth="1.2" strokeLinecap="round" opacity="0.45" />
-      <path
-        d="M14.25 16.25V22.75M11 19.5H17.5"
-        stroke="#0F4C5C"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      {/* Botanical sprig rising from the lower-right of the page */}
-      <path d="M21.5 26.5C21.3 23.6 20.6 21.6 19.6 19.9" stroke="#0F4C5C" strokeWidth="1.1" strokeLinecap="round" />
-      <path
-        d="M21.1 23.9C19.3 23.9 18.1 22.9 17.8 21.2C19.6 21.1 20.8 22.1 21.1 23.9Z"
-        fill="#0F4C5C"
-      />
-      <path
-        d="M21.35 25.4C22.9 25.1 23.9 24 24.1 22.4C22.5 22.6 21.5 23.7 21.35 25.4Z"
-        fill="#0F4C5C"
-        opacity="0.7"
-      />
-    </svg>
+      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9" stroke="white" strokeOpacity="0.45" strokeWidth="1.4" />
+        <path
+          d="M3.5 12.5H7L9 8L12 16.5L14.2 11.5L15.5 12.5H20.5"
+          stroke="white"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M12 1.8V4.2M12 19.8V22.2" stroke="white" strokeOpacity="0.8" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    </span>
   );
 }
 
 export function TopHeader({ activeView, onChangeView }: TopHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E6E3DC] bg-[#FAF9F6]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-[68px] max-w-[1180px] items-stretch justify-between px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
+      <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-6 md:grid-cols-[1fr_auto_1fr]">
         <button
           type="button"
           onClick={() => onChangeView('search')}
-          className="flex items-center gap-3 text-left"
+          className="flex items-center gap-2.5 justify-self-start text-left"
         >
-          <BrandMark size={30} />
-          <span className="flex flex-col leading-none">
-            <span className="font-serif text-[21px] font-semibold tracking-[-0.01em] text-[#1A1917]">
-              Protocol Clarifier
-            </span>
-            <span className="mt-1 hidden text-[10px] font-medium uppercase tracking-[0.16em] text-[#78716C] sm:block">
-              Trial eligibility workstation
-            </span>
+          <BrandMark size={34} />
+          <span className="font-display text-[17px] font-bold tracking-[-0.025em] text-slate-900">
+            Protocol Clarifier
           </span>
         </button>
 
-        <nav className="flex items-stretch gap-7" aria-label="Primary">
+        <nav
+          className="hidden items-center gap-1 rounded-full bg-slate-100/90 p-1 ring-1 ring-slate-200/60 md:flex"
+          aria-label="Primary"
+        >
           {NAV_ITEMS.map((item) => {
             const active = activeView === item.id;
             return (
@@ -89,22 +65,41 @@ export function TopHeader({ activeView, onChangeView }: TopHeaderProps) {
                 type="button"
                 onClick={() => onChangeView(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center text-[13.5px] transition-colors ${
+                className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all ${
                   active
-                    ? 'font-semibold text-[#0F4C5C]'
-                    : 'font-medium text-[#57534E] hover:text-[#1A1917]'
+                    ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200/70'
+                    : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
                 {item.label}
-                <span
-                  className={`absolute inset-x-0 bottom-[-1px] h-[2px] transition-colors ${
-                    active ? 'bg-[#0F4C5C]' : 'bg-transparent'
-                  }`}
-                />
               </button>
             );
           })}
         </nav>
+
+        <div className="flex items-center justify-self-end gap-3">
+          <nav className="flex items-center gap-1 md:hidden" aria-label="Primary mobile">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onChangeView(item.id)}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  activeView === item.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 sm:inline-flex">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
+            1,300 live trials
+          </span>
+        </div>
       </div>
     </header>
   );
