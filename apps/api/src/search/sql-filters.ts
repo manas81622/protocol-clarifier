@@ -14,6 +14,15 @@ export interface BuiltSqlFilters {
 }
 
 /**
+ * Escapes LIKE/ILIKE wildcards so user input is matched literally.
+ * Backslash must be escaped first, otherwise the escapes added below get re-escaped.
+ * Use together with ESCAPE '\\' in the SQL clause.
+ */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_');
+}
+
+/**
  * Builds parameterized SQL WHERE predicates for the trials table (alias 't').
  * Starting index is 1-based (e.g. if $1 and $2 are already bound, pass startIndex = 3).
  */
@@ -64,8 +73,8 @@ export function buildTrialFilterClauses(
   }
 
   if (filters.location && filters.location.trim()) {
-    clauses.push(`${alias}.location_search ILIKE $${idx++}`);
-    params.push(`%${filters.location.trim()}%`);
+    clauses.push(`${alias}.location_search ILIKE $${idx++} ESCAPE '\\'`);
+    params.push(`%${escapeLikePattern(filters.location.trim())}%`);
   }
 
   if (filters.sex && filters.sex.trim() && filters.sex.trim().toUpperCase() !== 'ALL') {

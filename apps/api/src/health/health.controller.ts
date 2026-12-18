@@ -1,9 +1,16 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { MlClientService } from '../ml/ml-client.service';
 
 @Controller()
 export class HealthController {
+  private readonly logger = new Logger(HealthController.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly ml: MlClientService,
@@ -15,7 +22,8 @@ export class HealthController {
     try {
       await this.db.query('SELECT 1');
       dbOk = true;
-    } catch {
+    } catch (err) {
+      this.logger.error(`Database health check failed: ${(err as Error).message}`);
       dbOk = false;
     }
 
@@ -23,7 +31,8 @@ export class HealthController {
     try {
       mlStatus = (await this.ml.health()) as unknown as Record<string, unknown>;
     } catch (err) {
-      mlStatus = { status: 'unreachable', error: (err as Error).message };
+      this.logger.warn(`ML service health check failed: ${(err as Error).message}`);
+      mlStatus = { status: 'unreachable' };
     }
 
     return {
@@ -35,6 +44,15 @@ export class HealthController {
 
   @Get('stats')
   async stats() {
+    try {
+      return await this.collectStats();
+    } catch (err) {
+      this.logger.error(`Database stats query failed: ${(err as Error).message}`);
+      throw new ServiceUnavailableException('Database health check failed');
+    }
+  }
+
+  private async collectStats() {
     const [counts, statusBreakdown, indexes, size] = await Promise.all([
       this.db.query<{ total: string; embedded: string }>(
         'SELECT COUNT(*)::text AS total, COUNT(embedding)::text AS embedded FROM trials',

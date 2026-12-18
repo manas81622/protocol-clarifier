@@ -1,0 +1,14 @@
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.venv
+venv
+.git
+.gitignore
+.env
+.env.*
+tests
+Dockerfile
+.dockerignore
+*.log
+.DS_Store

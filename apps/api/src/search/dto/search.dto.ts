@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -9,6 +10,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -28,10 +30,12 @@ export type ConstraintMode = (typeof CONSTRAINT_MODES)[number];
 export class SearchFiltersDto {
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   status?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   phase?: string;
 
   @IsOptional()
@@ -57,10 +61,12 @@ export class SearchFiltersDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   location?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   sex?: string;
 }
 
@@ -127,23 +133,30 @@ export class PatientProfileDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   conditions?: string[];
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   biomarkers?: string[];
 
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   priorTherapies?: string[];
 }
 
 export class SearchRequestDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   query!: string;
 
   @IsIn(SEARCH_MODES)

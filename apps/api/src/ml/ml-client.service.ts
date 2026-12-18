@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 
 export interface EmbedApiResponse {
   model: string;
@@ -75,6 +75,7 @@ export interface MlHealthResponse {
 
 @Injectable()
 export class MlClientService {
+  private readonly logger = new Logger(MlClientService.name);
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
 
@@ -99,16 +100,18 @@ export class MlClientService {
       });
       if (!response.ok) {
         const text = await response.text().catch(() => '');
-        throw new ServiceUnavailableException(
-          `ML service error (${response.status}): ${text}`,
+        this.logger.error(
+          `ML service ${path} responded ${response.status}: ${text.slice(0, 2000)}`,
         );
+        throw new ServiceUnavailableException('ML service temporarily unavailable');
       }
       return (await response.json()) as T;
     } catch (err) {
       if (err instanceof ServiceUnavailableException) throw err;
-      throw new ServiceUnavailableException(
-        `Failed to reach ML service at ${this.baseUrl}: ${(err as Error).message}`,
+      this.logger.error(
+        `Failed to reach ML service ${path} at ${this.baseUrl}: ${(err as Error).message}`,
       );
+      throw new ServiceUnavailableException('ML service temporarily unavailable');
     } finally {
       clearTimeout(timer);
     }

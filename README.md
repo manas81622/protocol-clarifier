@@ -54,16 +54,35 @@ Evaluated end-to-end against **1,870 real ClinicalTrials.gov trials** (stratifie
 ## Quick Start
 
 ```bash
+cp .env.example .env          # then set POSTGRES_PASSWORD and ADMIN_API_TOKEN
 docker compose up --build -d
-python3 eval/ingest_clinicaltrials.py --api-url http://localhost:4000
+# POST /trials/ingest requires the admin token (sent as the x-admin-token header)
+ADMIN_API_TOKEN=<your ADMIN_API_TOKEN from .env> python3 eval/ingest_clinicaltrials.py --api-url http://localhost:4000
 ```
 
 Open `http://localhost:3000`.
 
+All published container ports are bound to `127.0.0.1` only. `POSTGRES_PASSWORD` is required (no default), and the API builds its `DATABASE_URL` from `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. When running the NestJS API outside Docker, export `DATABASE_URL` yourself; the API refuses to start without it.
+
+### Security configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `ADMIN_API_TOKEN` | Secret required in the `x-admin-token` header for `POST /trials/ingest` (constant-time comparison). If unset, ingest returns `503` unless `ENABLE_INGEST=true` (local development only). |
+| `ENABLE_INGEST` | Set to `true` only for local development without an admin token. Defaults to `false`. |
+| `CORS_ORIGINS` | Comma-separated browser origins allowed to call the API. Defaults to `http://localhost:3000`. |
+| `JSON_BODY_LIMIT` | JSON request body limit. Defaults to `2mb`. |
+
+The API also sends `helmet` security headers and rate-limits each client IP to 120 requests per minute. Ingested `sourceUrl` values must start with `https://clinicaltrials.gov/`.
+
 ## Verification & Tests
 
 ```bash
-# Python ML service & deterministic auditor tests
+# One-time: create the Python virtualenv from the repo root
+python3 -m venv .venv
+.venv/bin/pip install -r services/ml-service/requirements.txt
+
+# Python ML service & deterministic auditor tests (pytest.ini sets pythonpath, so run from the repo root)
 .venv/bin/pytest services/ml-service/tests eval/tests
 
 # NestJS API unit tests & build

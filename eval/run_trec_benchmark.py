@@ -15,6 +15,7 @@ import httpx
 import psycopg
 
 from eval.metrics import mrr_at_k, ndcg_at_k, percentile, recall_at_k
+from eval.ingest_clinicaltrials import MAX_RETRY_WAIT_S, parse_retry_after
 from eval.parser import parse_ctgov_study
 
 MODES = ("lexical", "vector", "hybrid", "hybrid_rerank")
@@ -94,7 +95,8 @@ def fetch_trials_by_ids(nct_ids: list[str], cache_path: Path) -> list[dict[str, 
                 for attempt in range(5):
                     resp = client.get(CTGOV_API_URL, params=params)
                     if resp.status_code in (429, 500, 502, 503, 504):
-                        wait_s = max(float(resp.headers.get("Retry-After", delay)), delay)
+                        retry_after = parse_retry_after(resp.headers.get("Retry-After"), delay)
+                        wait_s = min(max(retry_after, delay), MAX_RETRY_WAIT_S)
                         print(f"[trec] HTTP {resp.status_code}, sleeping {wait_s:.1f}s", flush=True)
                         time.sleep(wait_s)
                         delay *= 1.8
@@ -165,13 +167,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Protocol Clarifier offline benchmark on TREC Clinical Trials 2021")
     parser.add_argument("--data-dir", type=Path, default=Path("eval/data/trec_ct_2021"))
     parser.add_argument("--api-url", default="http://127.0.0.1:4001")
-    parser.add_argument("--db-url", default="postgresql://hybrid:hybrid@127.0.0.1:5432/protocol_clarifier_trec")
+    parser.add_argument(
+        "--db-url",
+        default=os.getenv("DATABASE_URL"),
+        help="Postgres URL for ANALYZE (defaults to the DATABASE_URL environment variable)",
+    )
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--candidate-k", type=int, default=25)
     parser.add_argument("--rrf-k", type=int, default=60)
     parser.add_argument("--output-dir", type=Path, default=Path("eval/results"))
     parser.add_argument("--skip-ingest", action="store_true")
     args = parser.parse_args()
+    if not args.db_url:
+        parser.error("--db-url or the DATABASE_URL environment variable is required")
 
     topics = load_trec_topics(args.data_dir / "topics2021.xml")
     qrels_all = load_trec_qrels(args.data_dir / "qrels2021.txt")
@@ -191,6 +199,10 @@ def main() -> None:
             eval_qids.append(qid)
 
     api = args.api_url.rstrip("/")
+    # POST /trials/ingest is protected by AdminTokenGuard; send x-admin-token when configured.
+    admin_token = os.getenv("ADMIN_API_TOKEN", "").strip()
+    ingest_headers = {"x-admin-token": admin_token} if admin_token else {}
+
     with httpx.Client(timeout=180.0) as client:
         # Ingest trials into the dedicated TREC evaluation API/DB
         if not args.skip_ingest:
@@ -198,7 +210,12 @@ def main() -> None:
             batch_size = 50
             for start in range(0, len(trials), batch_size):
                 batch = trials[start : start + batch_size]
-                r = client.post(f"{api}/trials/ingest", json={"trials": batch})
+                r = client.post(f"{api}/trials/ingest", json={"trials": batch}, headers=ingest_headers)
+                if r.status_code in (403, 503):
+                    raise RuntimeError(
+                        f"Ingest rejected with HTTP {r.status_code}. Set ADMIN_API_TOKEN to the API's admin token "
+                        "(or start the API with ENABLE_INGEST=true for local development)."
+                    )
                 r.raise_for_status()
                 if (start // batch_size) % 8 == 0 or start + batch_size >= len(trials):
                     print(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import logging
 import os
 import time
 
@@ -21,6 +22,8 @@ from app.models import (
     RerankResponse,
     RerankResultItem,
 )
+
+logger = logging.getLogger(__name__)
 
 engine = MLEngine()
 
@@ -57,7 +60,8 @@ def embed(req: EmbedRequest) -> EmbedResponse:
     try:
         vectors, latency_ms = engine.embed(req.texts, is_query=req.is_query)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Embedding failed: {exc}") from exc
+        logger.exception("Embedding failed")
+        raise HTTPException(status_code=500, detail="Internal ML service error") from exc
 
     return EmbedResponse(
         model=engine.embedding_model_name,
@@ -75,7 +79,8 @@ def rerank(req: RerankRequest) -> RerankResponse:
             query=req.query, candidates=candidates, top_k=req.top_k
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Reranking failed: {exc}") from exc
+        logger.exception("Reranking failed")
+        raise HTTPException(status_code=500, detail="Internal ML service error") from exc
 
     return RerankResponse(
         model=engine.reranker_model_name,
@@ -99,9 +104,8 @@ def highlight_eligibility(
             max_highlights=req.max_highlights,
         )
     except Exception as err:
-        raise HTTPException(
-            status_code=500, detail=f"Eligibility highlighting failed: {err}"
-        ) from err
+        logger.exception("Eligibility highlighting failed")
+        raise HTTPException(status_code=500, detail="Internal ML service error") from err
     latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
     return EligibilityHighlightResponse(
         inclusionHighlights=inc,
@@ -113,14 +117,18 @@ def highlight_eligibility(
 @app.post("/eligibility/audit", response_model=EligibilityAuditResponse)
 def audit_eligibility(req: EligibilityAuditRequest) -> EligibilityAuditResponse:
     t0 = time.perf_counter()
-    result = audit_trial_eligibility(
-        profile=req.patient_profile,
-        inclusion_lines=req.inclusion_lines,
-        exclusion_lines=req.exclusion_lines,
-        trial_min_age=req.trial_min_age,
-        trial_max_age=req.trial_max_age,
-        trial_sex=req.trial_sex,
-        max_items_per_section=req.max_items_per_section,
-    )
+    try:
+        result = audit_trial_eligibility(
+            profile=req.patient_profile,
+            inclusion_lines=req.inclusion_lines,
+            exclusion_lines=req.exclusion_lines,
+            trial_min_age=req.trial_min_age,
+            trial_max_age=req.trial_max_age,
+            trial_sex=req.trial_sex,
+            max_items_per_section=req.max_items_per_section,
+        )
+    except Exception as exc:
+        logger.exception("Eligibility audit failed")
+        raise HTTPException(status_code=500, detail="Internal ML service error") from exc
     result.latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
     return result

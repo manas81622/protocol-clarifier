@@ -8,6 +8,16 @@ interface TrialCardProps {
   rank: number;
 }
 
+const CTGOV_STUDY_PREFIX = 'https://clinicaltrials.gov/';
+
+/** Only link to canonical ClinicalTrials.gov HTTPS URLs; otherwise build one from the NCT ID. */
+function safeSourceUrl(sourceUrl: string | undefined, nctId: string): string {
+  if (typeof sourceUrl === 'string' && sourceUrl.startsWith(CTGOV_STUDY_PREFIX)) {
+    return sourceUrl;
+  }
+  return `https://clinicaltrials.gov/study/${encodeURIComponent(nctId)}`;
+}
+
 function formatPhase(phases: string[]): string {
   if (!phases || phases.length === 0) return 'Observational / N/A';
   return phases
@@ -257,9 +267,9 @@ export function TrialCard({ trial, rank }: TrialCardProps) {
         </button>
 
         <a
-          href={trial.sourceUrl}
+          href={safeSourceUrl(trial.sourceUrl, trial.nctId)}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition-colors hover:text-sky-700"
         >
           <span>ClinicalTrials.gov</span>

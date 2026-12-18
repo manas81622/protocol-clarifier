@@ -6,9 +6,12 @@ export class DatabaseService implements OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor() {
-    const connectionString =
-      process.env.DATABASE_URL ||
-      'postgresql://hybrid:hybrid@127.0.0.1:5432/protocol_clarifier';
+    const connectionString = process.env.DATABASE_URL?.trim();
+    if (!connectionString) {
+      throw new Error(
+        'DATABASE_URL is not set. Copy .env.example to .env and configure the database connection.',
+      );
+    }
     this.pool = new Pool({
       connectionString,
       max: Number(process.env.PG_POOL_MAX || 20),

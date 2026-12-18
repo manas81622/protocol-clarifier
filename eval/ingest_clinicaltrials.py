@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -23,13 +27,40 @@ DEFAULT_SLICES: list[tuple[str | None, int]] = [
 ]
 
 
+MAX_RETRY_WAIT_S = 60.0
+
+
+def parse_retry_after(value: str | None, fallback: float) -> float:
+    """Parse a Retry-After header (delta-seconds or HTTP-date) into seconds to wait.
+
+    Falls back to the supplied fallback for missing/invalid/negative values and caps the
+    wait at MAX_RETRY_WAIT_S so a hostile or misconfigured header cannot stall ingestion.
+    """
+    wait: float | None = None
+    if value is not None:
+        raw = value.strip()
+        try:
+            wait = float(raw)
+        except ValueError:
+            try:
+                dt = parsedate_to_datetime(raw)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                wait = (dt - datetime.now(timezone.utc)).total_seconds()
+            except (TypeError, ValueError, IndexError, OverflowError):
+                wait = None
+    if wait is None or not math.isfinite(wait) or wait < 0:
+        wait = fallback
+    return min(max(wait, 0.0), MAX_RETRY_WAIT_S)
+
+
 def _get_with_retry(client: httpx.Client, params: dict[str, Any], max_retries: int = 5) -> dict[str, Any]:
     delay = 1.5
     for attempt in range(max_retries):
         resp = client.get(CTGOV_API_URL, params=params)
         if resp.status_code in (429, 500, 502, 503, 504):
-            retry_after = float(resp.headers.get("Retry-After", delay))
-            wait_s = max(retry_after, delay)
+            retry_after = parse_retry_after(resp.headers.get("Retry-After"), delay)
+            wait_s = min(max(retry_after, delay), MAX_RETRY_WAIT_S)
             print(f"[fetch] HTTP {resp.status_code}, backing off {wait_s:.1f}s (attempt {attempt + 1}/{max_retries})", flush=True)
             time.sleep(wait_s)
             delay *= 1.8
@@ -89,10 +120,19 @@ def ingest_batches(
     embed_ms = 0.0
     db_ms = 0.0
 
+    # POST /trials/ingest is protected by AdminTokenGuard; send x-admin-token when configured.
+    admin_token = os.getenv("ADMIN_API_TOKEN", "").strip()
+    headers = {"x-admin-token": admin_token} if admin_token else {}
+
     with httpx.Client(timeout=180.0) as client:
         for start in range(0, len(trials), batch_size):
             batch = trials[start : start + batch_size]
-            resp = client.post(endpoint, json={"trials": batch})
+            resp = client.post(endpoint, json={"trials": batch}, headers=headers)
+            if resp.status_code in (403, 503):
+                raise RuntimeError(
+                    f"Ingest rejected with HTTP {resp.status_code}. Set ADMIN_API_TOKEN to the API's "
+                    "admin token (or start the API with ENABLE_INGEST=true for local development)."
+                )
             resp.raise_for_status()
             payload = resp.json()
             total += int(payload["ingested"])
