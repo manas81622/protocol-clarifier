@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { AdminTokenGuard } from '../common/guards/admin-token.guard';
 import { IngestTrialsDto } from './dto/ingest-trials.dto';
 import { IngestTrialsResponse, TrialsService } from './trials.service';
@@ -16,6 +25,10 @@ export class TrialsController {
 
   @Get(':nctId')
   async getOne(@Param('nctId') nctId: string) {
-    return this.trialsService.findByNctId(nctId);
+    const normalized = nctId.trim().toUpperCase();
+    if (!/^NCT\d{8}$/.test(normalized)) {
+      throw new BadRequestException('nctId must be a ClinicalTrials.gov identifier like NCT01234567');
+    }
+    return this.trialsService.findByNctId(normalized);
   }
 }

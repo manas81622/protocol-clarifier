@@ -1,6 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export type ActiveView = 'search' | 'compare' | 'benchmarks';
 
@@ -38,7 +40,35 @@ export function BrandMark({ size = 34 }: { size?: number }) {
   );
 }
 
+/**
+ * Live indexed-trial count from GET /stats (`trialCount`).
+ * `null` while loading or if the API is unreachable, so the badge keeps a stable width
+ * (no layout shift) and never shows a stale hardcoded number.
+ */
+function useLiveTrialCount(): number | null {
+  const [count, setCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/stats`, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { trialCount?: unknown } | null) => {
+        if (data && typeof data.trialCount === 'number' && Number.isFinite(data.trialCount)) {
+          setCount(data.trialCount);
+        }
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  return count;
+}
+
 export function TopHeader({ activeView, onChangeView }: TopHeaderProps) {
+  const trialCount = useLiveTrialCount();
+  const countLabel =
+    trialCount === null ? 'Live trial index' : `${trialCount.toLocaleString('en-US')} live trials`;
+
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
       <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-6 md:grid-cols-[1fr_auto_1fr]">
@@ -92,12 +122,16 @@ export function TopHeader({ activeView, onChangeView }: TopHeaderProps) {
               </button>
             ))}
           </nav>
-          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 sm:inline-flex">
+          <span
+            className="hidden min-w-[8.5rem] items-center justify-center gap-1.5 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1 text-xs font-semibold tabular-nums text-emerald-700 sm:inline-flex"
+            title="Trials currently indexed in PostgreSQL (live from /stats)"
+            aria-live="polite"
+          >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-            1,300 live trials
+            {countLabel}
           </span>
         </div>
       </div>

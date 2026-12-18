@@ -3,7 +3,8 @@
 Clinical trial search, hybrid reranking, and deterministic eligibility auditing (`PASS` / `FAIL` / `UNKNOWN`) over live ClinicalTrials.gov API v2 studies.
 
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-0F172A?style=flat-square)
-![NestJS](https://img.shields.io/badge/NestJS-TypeScript-0F766E?style=flat-square)
+![NestJS 11](https://img.shields.io/badge/NestJS-11-0F766E?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-334155?style=flat-square)
 ![FastAPI](https://img.shields.io/badge/FastAPI-PyTorch-1D4ED8?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector%20%2B%20tsvector-334155?style=flat-square)
 
@@ -80,7 +81,7 @@ The API also sends `helmet` security headers and rate-limits each client IP to 1
 ```bash
 # One-time: create the Python virtualenv from the repo root
 python3 -m venv .venv
-.venv/bin/pip install -r services/ml-service/requirements.txt
+.venv/bin/pip install -r services/ml-service/requirements.txt -r eval/requirements.txt
 
 # Python ML service & deterministic auditor tests (pytest.ini sets pythonpath, so run from the repo root)
 .venv/bin/pytest services/ml-service/tests eval/tests
@@ -91,3 +92,7 @@ cd apps/api && npm test && npm run build
 # Next.js web production build
 cd apps/web && npm run build
 ```
+
+## License
+
+MIT © 2026 Manas Dhivare. See [LICENSE](LICENSE).

@@ -34,6 +34,9 @@ async function bootstrap() {
     }),
   );
 
+  // Close the pg pool cleanly on SIGTERM/SIGINT (Docker stop, Kubernetes rollout).
+  app.enableShutdownHooks();
+
   const port = Number(process.env.PORT || 4000);
   await app.listen(port, '0.0.0.0');
   new Logger('Bootstrap').log(

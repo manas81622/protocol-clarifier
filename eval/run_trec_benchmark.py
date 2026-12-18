@@ -7,9 +7,17 @@ import json
 import os
 from pathlib import Path
 import platform
+import sys
 import time
 from typing import Any
 import xml.etree.ElementTree as ET
+
+# Allow running this file directly (`python eval/run_trec_benchmark.py`) as well as as a module
+# (`python -m eval.run_trec_benchmark`): when executed by path, sys.path[0] is eval/ rather than
+# the repo root, so the `eval` package would not be importable.
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import httpx
 import psycopg

@@ -4,10 +4,20 @@ import argparse
 import json
 import math
 import os
+from pathlib import Path
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
+
+import sys
+
+# Allow running this file directly (`python eval/ingest_clinicaltrials.py`) as well as as a module
+# (`python -m eval.ingest_clinicaltrials`): when executed by path, sys.path[0] is eval/ rather than
+# the repo root, so the `eval` package would not be importable.
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import httpx
 

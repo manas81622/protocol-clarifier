@@ -1,0 +1,6 @@
+# Dependencies for the offline scripts in eval/ (ClinicalTrials.gov ingestion and the
+# TREC Clinical Trials 2021 benchmark harness). Install from the repo root:
+#   pip install -r services/ml-service/requirements.txt -r eval/requirements.txt
+httpx==0.29.0
+psycopg[binary]==3.3.10
+pytest==9.2.0

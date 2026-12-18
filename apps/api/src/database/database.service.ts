@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
 @Injectable()
@@ -17,8 +17,18 @@ export class DatabaseService implements OnModuleDestroy {
       max: Number(process.env.PG_POOL_MAX || 20),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
+      // Abort any single statement that runs longer than 15 s so a pathological query
+      // cannot hold a pooled connection indefinitely.
+      statement_timeout: Number(process.env.PG_STATEMENT_TIMEOUT_MS || 15_000),
+    });
+    // Without a listener, an error on an idle pooled client (e.g. the database restarting)
+    // is emitted as an unhandled 'error' event and crashes the Node process.
+    this.pool.on('error', (err) => {
+      this.logger.error(`Idle PostgreSQL client error: ${err.message}`);
     });
   }
+
+  private readonly logger = new Logger(DatabaseService.name);
 
   async query<T extends QueryResultRow = QueryResultRow>(
     text: string,
