@@ -57,14 +57,20 @@ export function PatientProfileDrawer({
   const filledCount = countFilledLabs(profile);
 
   const inputClass =
-    'w-full rounded-xl border border-white/[0.08] bg-[#06090E] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-teal-400/50 focus:outline-none transition-colors';
-  const labelClass = 'block text-xs font-medium text-zinc-400 mb-1.5';
+    'w-full rounded-md border border-[#DCD8CF] bg-white px-3 py-2 font-mono text-[13px] tabular-nums text-[#1A1917] placeholder:text-[#A8A29E] shadow-paper transition-colors focus:border-[#0F4C5C] focus:outline-none focus:ring-2 focus:ring-[#0F4C5C]/15';
+  const selectClass =
+    'w-full rounded-md border border-[#DCD8CF] bg-white px-3 py-2 text-[13px] text-[#1A1917] shadow-paper transition-colors focus:border-[#0F4C5C] focus:outline-none focus:ring-2 focus:ring-[#0F4C5C]/15';
+  const labelClass =
+    'mb-1.5 block text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#78716C]';
 
   return (
-    <div className="mx-auto mt-5 max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-0.5 text-xs text-zinc-500">Profile:</span>
+    <div className="mt-5">
+      {/* Inline patient-profile selector row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[#E6E3DC] py-3">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#78716C]">
+            Patient profile
+          </span>
           {PRESET_VIGNETTES.map((preset) => {
             const active = activePresetId === preset.id;
             return (
@@ -72,14 +78,21 @@ export function PatientProfileDrawer({
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectPreset(preset)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                aria-pressed={active}
+                className={`group inline-flex items-baseline gap-1.5 border-b pb-0.5 text-[13.5px] transition-colors ${
                   active
-                    ? 'border border-teal-400/40 bg-teal-400/12 text-teal-200'
-                    : 'border border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:border-white/[0.14] hover:text-zinc-200'
+                    ? 'border-[#0F4C5C] font-semibold text-[#0F4C5C]'
+                    : 'border-transparent font-medium text-[#57534E] hover:border-[#C9C4B9] hover:text-[#1A1917]'
                 }`}
               >
-                {preset.shortTitle}
-                
+                <span>{preset.shortTitle}</span>
+                <span
+                  className={`hidden font-mono text-[11px] font-normal tabular-nums md:inline ${
+                    active ? 'text-[#0F4C5C]/75' : 'text-[#78716C]'
+                  }`}
+                >
+                  {preset.subtitle}
+                </span>
               </button>
             );
           })}
@@ -88,20 +101,14 @@ export function PatientProfileDrawer({
         <button
           type="button"
           onClick={onToggleOpen}
-          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+          aria-expanded={isOpen}
+          className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-[12.5px] font-medium shadow-paper transition-colors ${
             isOpen
-              ? 'border-white/20 bg-white/[0.08] text-white'
-              : 'border-white/[0.08] bg-white/[0.02] text-zinc-300 hover:border-white/[0.16] hover:text-white'
+              ? 'border-[#0F4C5C] bg-[#EFF6F5] text-[#0F4C5C]'
+              : 'border-[#DCD8CF] bg-white text-[#1A1917] hover:border-[#0F4C5C]/50'
           }`}
         >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 16 16"
-            fill="none"
-            className="opacity-80"
-            aria-hidden="true"
-          >
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path
               d="M2.5 4.5H13.5M4.5 8H11.5M6.5 11.5H9.5"
               stroke="currentColor"
@@ -111,28 +118,38 @@ export function PatientProfileDrawer({
           </svg>
           <span>Edit labs &amp; filters</span>
           {filledCount > 0 && (
-            <span className="rounded-full bg-teal-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-teal-300">
+            <span className="rounded-[4px] bg-[#EFF6F5] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-[#0F4C5C]">
               {filledCount}
             </span>
           )}
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 12 12"
+            fill="none"
+            className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          >
+            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       </div>
 
       {isOpen && (
-        <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#0B0F15] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-4">
+        <div className="mt-4 rounded-xl border border-[#E6E3DC] bg-white p-6 shadow-paper-md">
+          <div className="flex items-start justify-between gap-4 border-b border-[#E6E3DC] pb-4">
             <div>
-              <h3 className="text-sm font-semibold text-white">
-                Patient Labs &amp; Retrieval Controls
+              <h3 className="font-serif text-[19px] font-medium text-[#1A1917]">
+                Patient labs &amp; retrieval controls
               </h3>
-              <p className="mt-0.5 text-xs text-zinc-500">
+              <p className="mt-0.5 text-[12.5px] text-[#57534E]">
                 Audited deterministically against protocol inclusion and exclusion thresholds.
               </p>
             </div>
             <button
               type="button"
               onClick={onClearProfile}
-              className="text-xs text-zinc-400 transition-colors hover:text-zinc-200"
+              className="text-[12.5px] font-medium text-[#57534E] underline-offset-4 hover:text-[#A62626] hover:underline"
             >
               Reset labs
             </button>
@@ -154,7 +171,7 @@ export function PatientProfileDrawer({
               <select
                 value={profile.sex}
                 onChange={(e) => onUpdateField('sex', e.target.value)}
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="">Any</option>
                 <option value="FEMALE">Female</option>
@@ -240,7 +257,7 @@ export function PatientProfileDrawer({
                 value={location}
                 onChange={(e) => onChangeLocation(e.target.value)}
                 placeholder="Boston, MA"
-                className={inputClass}
+                className={inputClass.replace('font-mono ', '')}
               />
             </div>
           </div>
@@ -268,13 +285,13 @@ export function PatientProfileDrawer({
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/[0.06] pt-5 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#E6E3DC] pt-5 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className={labelClass}>Retrieval stage</label>
               <select
                 value={mode}
                 onChange={(e) => onChangeMode(e.target.value as SearchMode)}
-                className={inputClass}
+                className={selectClass}
               >
                 {ALL_MODES.map((m) => (
                   <option key={m} value={m}>
@@ -288,7 +305,7 @@ export function PatientProfileDrawer({
               <select
                 value={constraintMode}
                 onChange={(e) => onChangeConstraintMode(e.target.value as ConstraintMode)}
-                className={inputClass}
+                className={selectClass}
               >
                 {(['boost', 'filter', 'audit_only'] as ConstraintMode[]).map((cm) => (
                   <option key={cm} value={cm}>
@@ -302,7 +319,7 @@ export function PatientProfileDrawer({
               <select
                 value={phase}
                 onChange={(e) => onChangePhase(e.target.value)}
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="">All phases</option>
                 <option value="PHASE1">Phase 1</option>
@@ -315,7 +332,7 @@ export function PatientProfileDrawer({
               <select
                 value={status}
                 onChange={(e) => onChangeStatus(e.target.value)}
-                className={inputClass}
+                className={selectClass}
               >
                 <option value="RECRUITING">Recruiting</option>
                 <option value="">Any status</option>
@@ -323,11 +340,13 @@ export function PatientProfileDrawer({
             </div>
           </div>
 
+          <p className="mt-3 text-[12px] italic text-[#78716C]">{CONSTRAINT_META[constraintMode].hint}</p>
+
           <div className="mt-5 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onToggleOpen}
-              className="rounded-full px-4 py-2 text-xs font-medium text-zinc-400 transition-colors hover:text-white"
+              className="rounded-md px-3 py-2 text-[12.5px] font-medium text-[#57534E] transition-colors hover:text-[#1A1917]"
             >
               Close
             </button>
@@ -337,7 +356,7 @@ export function PatientProfileDrawer({
                 onApply();
                 onToggleOpen();
               }}
-              className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#05070A] transition-opacity hover:opacity-90"
+              className="rounded-md bg-[#0F4C5C] px-4 py-2 text-[12.5px] font-semibold text-white shadow-paper transition-colors hover:bg-[#0B3B48]"
             >
               Apply &amp; re-rank
             </button>

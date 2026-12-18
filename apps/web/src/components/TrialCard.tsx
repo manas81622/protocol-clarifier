@@ -33,32 +33,44 @@ function statusPill(status: 'ELIGIBLE_CANDIDATE' | 'LIKELY_INELIGIBLE' | 'NEEDS_
   if (status === 'ELIGIBLE_CANDIDATE') {
     return {
       label: 'Eligible candidate',
-      cls: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
-      dot: 'bg-emerald-400',
+      cls: 'border-[#15653B]/20 bg-[#EDF7F1] text-[#15653B]',
+      dot: 'bg-[#15653B]',
     };
   }
   if (status === 'LIKELY_INELIGIBLE') {
     return {
       label: 'Likely ineligible',
-      cls: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
-      dot: 'bg-rose-400',
+      cls: 'border-[#A62626]/20 bg-[#FDF2F2] text-[#A62626]',
+      dot: 'bg-[#A62626]',
     };
   }
   return {
     label: 'Needs review',
-    cls: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
-    dot: 'bg-amber-400',
+    cls: 'border-[#92570D]/20 bg-[#FEF8EC] text-[#92570D]',
+    dot: 'bg-[#92570D]',
   };
 }
 
 function verdictStyle(verdict: AuditCriterionVerdict['verdict']) {
   if (verdict === 'PASS') {
-    return { dot: 'bg-emerald-400', label: 'Clears', text: 'text-emerald-300/90' };
+    return { dot: 'bg-[#15653B]', label: 'Clears', text: 'text-[#15653B]', bg: 'bg-[#EDF7F1]' };
   }
   if (verdict === 'FAIL') {
-    return { dot: 'bg-rose-400', label: 'Conflict', text: 'text-rose-300/90' };
+    return { dot: 'bg-[#A62626]', label: 'Mismatch', text: 'text-[#A62626]', bg: 'bg-[#FDF2F2]' };
   }
-  return { dot: 'bg-amber-400/80', label: 'Verify', text: 'text-zinc-400' };
+  return { dot: 'bg-[#92570D]', label: 'Unverified', text: 'text-[#92570D]', bg: 'bg-[#FEF8EC]' };
+}
+
+function VerdictPill({ verdict }: { verdict: AuditCriterionVerdict['verdict'] }) {
+  const vs = verdictStyle(verdict);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11.5px] font-medium ${vs.bg} ${vs.text}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${vs.dot}`} />
+      {vs.label}
+    </span>
+  );
 }
 
 export function TrialCard({ trial, rank }: TrialCardProps) {
@@ -79,23 +91,28 @@ export function TrialCard({ trial, rank }: TrialCardProps) {
   const pill = audit ? statusPill(audit.summary.overallStatus) : null;
 
   return (
-    <article className="rounded-2xl border border-white/[0.07] bg-[#0B0F15] p-6 transition-colors hover:border-white/[0.13] sm:p-7">
+    <article className="rounded-xl border border-[#E6E3DC] bg-white p-6 shadow-paper transition-colors hover:border-[#D6D2C8] sm:p-7">
+      {/* Manuscript metadata line */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-          <span className="font-mono text-zinc-400">{trial.nctId}</span>
-          <span className="opacity-40">·</span>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[#78716C]">
+          <span className="font-mono text-[12px] font-medium tracking-tight text-[#0F4C5C]">
+            {trial.nctId}
+          </span>
+          <span className="text-[#C9C4B9]">·</span>
           <span>{formatPhase(trial.phases)}</span>
           {locStr && (
             <>
-              <span className="opacity-40">·</span>
+              <span className="text-[#C9C4B9]">·</span>
               <span>{locStr}</span>
             </>
           )}
+          <span className="text-[#C9C4B9]">·</span>
+          <span className="font-mono tabular-nums">#{rank}</span>
         </div>
 
         {pill && (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${pill.cls}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium ${pill.cls}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${pill.dot}`} />
             {pill.label}
@@ -103,58 +120,84 @@ export function TrialCard({ trial, rank }: TrialCardProps) {
         )}
       </div>
 
-      <h3 className="mt-3 text-[18px] font-semibold leading-snug tracking-[-0.015em] text-zinc-50 sm:text-[19px]">
+      <h3 className="mt-3 font-serif text-xl font-medium leading-snug tracking-[-0.005em] text-[#1A1917] sm:text-[1.35rem]">
         {trial.briefTitle}
       </h3>
 
       {trial.snippet && (
-        <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
+        <p className="mt-2 line-clamp-2 max-w-[68ch] text-[14px] leading-relaxed text-[#57534E]">
           {trial.snippet}
         </p>
       )}
 
-      {previewVerdicts.length > 0 && (
-        <div className="mt-5 overflow-hidden rounded-xl border border-white/[0.05] bg-[#070A0F]">
-          <div className="divide-y divide-white/[0.04]">
-            {previewVerdicts.map((v, i) => {
-              const vs = verdictStyle(v.verdict);
-              return (
-                <div
-                  key={`${v.section}-${v.parsedRule}-${i}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px]"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${vs.dot}`} />
-                    <span className="truncate font-medium text-zinc-200">
-                      {v.parsedRule}
-                    </span>
-                    <span className="hidden text-xs text-zinc-600 sm:inline">
-                      {v.section === 'exclusion' ? 'Exclusion' : 'Inclusion'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-zinc-500">
-                      {v.patientValue ? `Patient: ${v.patientValue}` : 'Lab not supplied'}
-                    </span>
-                    <span className={`font-medium ${vs.text}`}>{vs.label}</span>
-                  </div>
-                </div>
-              );
-            })}
+      {/* Lab-report style audit table */}
+      {previewVerdicts.length > 0 && audit && (
+        <div className="mt-5 overflow-hidden rounded-lg border border-[#E6E3DC] bg-[#FAF9F6]">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E3DC] px-4 py-2">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
+              Eligibility audit
+            </span>
+            <span className="font-mono text-[11px] tabular-nums text-[#78716C]">
+              <span className="text-[#15653B]">{audit.summary.passCount} clears</span>
+              {'  ·  '}
+              <span className="text-[#A62626]">{audit.summary.failCount} mismatch</span>
+              {'  ·  '}
+              <span className="text-[#92570D]">{audit.summary.unknownCount} unverified</span>
+            </span>
           </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-[#E6E3DC] text-[10.5px] font-medium uppercase tracking-[0.1em] text-[#78716C]">
+                  <th scope="col" className="px-4 py-1.5 font-medium">Criterion</th>
+                  <th scope="col" className="hidden px-4 py-1.5 font-medium sm:table-cell">Patient value</th>
+                  <th scope="col" className="px-4 py-1.5 text-right font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAE7E0]">
+                {previewVerdicts.map((v, i) => (
+                  <tr key={`${v.section}-${v.parsedRule}-${i}`} className="align-top">
+                    <td className="px-4 py-2.5">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium text-[#1A1917]">{v.parsedRule}</span>
+                        <span className="text-[11px] italic text-[#78716C]">
+                          {v.section === 'exclusion' ? 'exclusion' : 'inclusion'}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11.5px] text-[#57534E] sm:hidden">
+                        {v.patientValue ? v.patientValue : 'Lab not supplied'}
+                      </div>
+                    </td>
+                    <td className="hidden whitespace-nowrap px-4 py-2.5 font-mono text-[12px] tabular-nums text-[#57534E] sm:table-cell">
+                      {v.patientValue ? v.patientValue : <span className="italic text-[#A8A29E]">not supplied</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2 text-right">
+                      <VerdictPill verdict={v.verdict} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {allVerdicts.length > previewVerdicts.length && !expanded && (
+            <div className="border-t border-[#E6E3DC] px-4 py-1.5 text-[11.5px] text-[#78716C]">
+              Showing {previewVerdicts.length} of {allVerdicts.length} parsed criteria
+            </div>
+          )}
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.05] pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE5] pt-4">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+          aria-expanded={expanded}
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#0F4C5C] underline-offset-4 transition-colors hover:text-[#0B3B48] hover:underline"
         >
           <span>
             {expanded
-              ? 'Hide protocol audit & retrieval details'
-              : 'View full protocol audit & retrieval details'}
+              ? 'Hide full protocol audit & retrieval breakdown'
+              : 'View full protocol audit & retrieval breakdown'}
           </span>
           <svg
             width="12"
@@ -178,7 +221,7 @@ export function TrialCard({ trial, rank }: TrialCardProps) {
           href={trial.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition-colors hover:text-teal-300"
+          className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#57534E] underline-offset-4 transition-colors hover:text-[#0F4C5C] hover:underline"
         >
           <span>ClinicalTrials.gov</span>
           <span aria-hidden="true">↗</span>
@@ -186,47 +229,67 @@ export function TrialCard({ trial, rank }: TrialCardProps) {
       </div>
 
       {expanded && (
-        <div className="mt-4 space-y-4 rounded-xl border border-white/[0.06] bg-[#070A0F] p-5 text-xs">
-          {audit && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-400">
-                <span className="font-medium text-zinc-200">Verbatim protocol audit</span>
-                <span>
-                  {audit.summary.passCount} cleared · {audit.summary.failCount} conflict ·{' '}
-                  {audit.summary.unknownCount} to verify
+        <div className="mt-4 space-y-5 rounded-lg border border-[#E6E3DC] bg-[#FAF9F6] p-5 text-xs">
+          {audit && allVerdicts.length > 0 && (
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-serif text-[15px] font-medium text-[#1A1917]">
+                  Verbatim protocol lines
+                </span>
+                <span className="font-mono text-[11px] tabular-nums text-[#78716C]">
+                  {allVerdicts.length} criteria parsed
                 </span>
               </div>
-              <div className="space-y-2">
-                {allVerdicts.map((v, i) => {
-                  const vs = verdictStyle(v.verdict);
-                  return (
-                    <div
-                      key={`full-${i}`}
-                      className="rounded-lg border border-white/[0.05] bg-white/[0.015] p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-zinc-200">{v.parsedRule}</span>
-                        <span className={`font-medium ${vs.text}`}>{v.verdict}</span>
+              <ol className="mt-3 divide-y divide-[#E6E3DC] border-y border-[#E6E3DC]">
+                {allVerdicts.map((v, i) => (
+                  <li key={`full-${i}`} className="grid gap-2 py-3 sm:grid-cols-[1fr_auto]">
+                    <div>
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-[12.5px] font-semibold text-[#1A1917]">{v.parsedRule}</span>
+                        <span className="text-[11px] italic text-[#78716C]">{v.section}</span>
                       </div>
-                      <p className="mt-1 text-zinc-400">{v.line}</p>
-                      <p className="mt-1 text-[11px] text-zinc-500">{v.reason}</p>
+                      <p className="mt-1 border-l-2 border-[#D6D2C8] pl-3 font-serif text-[13.5px] leading-relaxed text-[#44403C]">
+                        {v.line}
+                      </p>
+                      <p className="mt-1 text-[11.5px] text-[#78716C]">{v.reason}</p>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="sm:pt-0.5">
+                      <VerdictPill verdict={v.verdict} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
 
-          <div className="border-t border-white/[0.06] pt-3">
-            <div className="font-medium text-zinc-300">Retrieval telemetry</div>
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-[11px] text-zinc-500">
-              <span>Rank #{rank}</span>
-              <span>Score {trial.score.toFixed(4)}</span>
-              {trial.lexicalRank != null && <span>Lexical #{trial.lexicalRank}</span>}
-              {trial.vectorRank != null && <span>Vector #{trial.vectorRank}</span>}
-              {trial.rrfScore != null && <span>RRF {trial.rrfScore.toFixed(4)}</span>}
-              {trial.rerankScore != null && <span>Rerank {trial.rerankScore.toFixed(2)}</span>}
-            </div>
+          <div>
+            <div className="font-serif text-[15px] font-medium text-[#1A1917]">Retrieval breakdown</div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-[11.5px] tabular-nums sm:grid-cols-3">
+              <div className="flex justify-between gap-2 border-b border-[#EAE7E0] pb-1">
+                <dt className="text-[#78716C]">Final rank</dt>
+                <dd className="text-[#1A1917]">#{rank}</dd>
+              </div>
+              <div className="flex justify-between gap-2 border-b border-[#EAE7E0] pb-1">
+                <dt className="text-[#78716C]">Score</dt>
+                <dd className="text-[#1A1917]">{trial.score.toFixed(4)}</dd>
+              </div>
+              <div className="flex justify-between gap-2 border-b border-[#EAE7E0] pb-1">
+                <dt className="text-[#78716C]">Lexical rank</dt>
+                <dd className="text-[#1A1917]">{trial.lexicalRank != null ? `#${trial.lexicalRank}` : '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2 border-b border-[#EAE7E0] pb-1">
+                <dt className="text-[#78716C]">Vector rank</dt>
+                <dd className="text-[#1A1917]">{trial.vectorRank != null ? `#${trial.vectorRank}` : '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2 border-b border-[#EAE7E0] pb-1">
+                <dt className="text-[#78716C]">RRF score</dt>
+                <dd className="text-[#1A1917]">{trial.rrfScore != null ? trial.rrfScore.toFixed(4) : '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2 border-b border-[#EAE7E0] pb-1">
+                <dt className="text-[#78716C]">Rerank score</dt>
+                <dd className="text-[#1A1917]">{trial.rerankScore != null ? trial.rerankScore.toFixed(2) : '—'}</dd>
+              </div>
+            </dl>
           </div>
         </div>
       )}

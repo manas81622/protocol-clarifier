@@ -10,10 +10,67 @@ interface BenchmarkViewProps {
 
 const STAGE_ORDER: SearchMode[] = ['lexical', 'hybrid', 'vector', 'hybrid_rerank'];
 
+function StageBars({
+  title,
+  caption,
+  values,
+  winner,
+}: {
+  title: string;
+  caption: string;
+  values: Record<SearchMode, number>;
+  winner: SearchMode;
+}) {
+  return (
+    <figure className="rounded-xl border border-[#E6E3DC] bg-white p-6 shadow-paper sm:p-7">
+      <figcaption>
+        <h2 className="font-serif text-[20px] font-medium text-[#1A1917]">{title}</h2>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-[#57534E]">{caption}</p>
+      </figcaption>
+      <div className="mt-6 space-y-3.5">
+        {STAGE_ORDER.map((modeKey, idx) => {
+          const val = values[modeKey];
+          const isWinner = modeKey === winner;
+          return (
+            <div key={modeKey} className="grid grid-cols-[128px_minmax(0,1fr)_58px] items-center gap-3 text-[12.5px]">
+              <span className={`truncate ${isWinner ? 'font-semibold text-[#1A1917]' : 'text-[#57534E]'}`}>
+                <span className="mr-1.5 font-serif italic text-[#A8A29E]">{['i', 'ii', 'iii', 'iv'][idx]}.</span>
+                {MODE_META[modeKey].short}
+              </span>
+              <div className="relative h-[14px] border-l border-[#1A1917]/60 bg-[#F3F1EB]">
+                <div
+                  className={`absolute inset-y-0 left-0 ${isWinner ? 'bg-[#0F4C5C]' : 'bg-[#C9C4B9]'}`}
+                  style={{ width: `${Math.max(0, Math.min(100, val * 100))}%` }}
+                />
+              </div>
+              <span
+                className={`text-right font-mono text-[12px] tabular-nums ${
+                  isWinner ? 'font-semibold text-[#0F4C5C]' : 'text-[#57534E]'
+                }`}
+              >
+                {val.toFixed(4)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-5 flex items-center gap-5 border-t border-[#EFECE5] pt-3 text-[11.5px] text-[#78716C]">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 bg-[#0F4C5C]" /> Best stage
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 bg-[#C9C4B9]" /> Other stages
+        </span>
+        <span className="ml-auto font-mono tabular-nums">scale 0 – 1</span>
+      </div>
+    </figure>
+  );
+}
+
 export function BenchmarkView({ benchmark }: BenchmarkViewProps) {
   if (!benchmark) {
     return (
-      <div className="mx-auto max-w-5xl px-6 py-24 text-center text-sm text-zinc-500">
+      <div className="mx-auto max-w-[1180px] px-6 py-24 text-center font-serif text-[17px] italic text-[#78716C]">
         Loading TREC Clinical Trials 2021 benchmark report…
       </div>
     );
@@ -23,322 +80,232 @@ export function BenchmarkView({ benchmark }: BenchmarkViewProps) {
   const rerank = m.hybrid_rerank;
   const lexical = m.lexical;
   const vector = m.vector;
+  const meta = benchmark.metadata;
 
-  const mrrPct = Math.round(rerank.mrr_at_10 * 100);
   const mrrLiftPct = Math.round(
     ((rerank.mrr_at_10 - lexical.mrr_at_10) / Math.max(lexical.mrr_at_10, 0.001)) * 100,
   );
 
-  const radius = 54;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - rerank.mrr_at_10);
+  const bestOf = (key: 'mrr_at_10' | 'ndcg_at_10'): SearchMode =>
+    STAGE_ORDER.reduce((best, k) => (m[k][key] > m[best][key] ? k : best), STAGE_ORDER[0]);
+
+  const evaluatedOn = new Date(meta.timestamp_utc);
+  const evaluatedLabel = Number.isNaN(evaluatedOn.getTime())
+    ? meta.timestamp_utc
+    : evaluatedOn.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        timeZone: 'UTC',
+      });
+
+  const kpis: Array<{ label: string; value: string; unit?: string; note: React.ReactNode }> = [
+    {
+      label: 'MRR@10',
+      value: rerank.mrr_at_10.toFixed(3),
+      note: (
+        <>
+          <span className="font-medium text-[#15653B]">+{mrrLiftPct}%</span> vs lexical (
+          {lexical.mrr_at_10.toFixed(3)})
+        </>
+      ),
+    },
+    {
+      label: 'nDCG@10',
+      value: rerank.ndcg_at_10.toFixed(3),
+      note: <>Dense vector peaks at {vector.ndcg_at_10.toFixed(3)}</>,
+    },
+    {
+      label: 'p95 latency',
+      value: Math.round(rerank.latency_ms.p95).toString(),
+      unit: 'ms',
+      note: <>CPU inference · {Math.round(lexical.latency_ms.p95)} ms lexical</>,
+    },
+    {
+      label: 'Judged trials',
+      value: meta.corpus_trials.toLocaleString('en-US'),
+      note: <>{meta.evaluated_queries} patient topics · top-{meta.top_k}</>,
+    },
+  ];
 
   return (
-    <div className="pb-24">
-      {/* Deep midnight-slate hero band */}
-      <section className="benchmark-hero-bg border-b border-white/[0.06] pb-24 pt-12">
-        <div className="mx-auto max-w-5xl px-6">
-          <div className="flex flex-wrap items-start justify-between gap-8">
-            <div>
-              <p className="text-xs font-medium tracking-wide text-teal-300/90">
-                NIST Evaluation Benchmark
-              </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
-                {benchmark.metadata.dataset}
-              </h1>
-              <p className="mt-2 text-sm text-zinc-400">
-                {benchmark.metadata.evaluated_queries} clinical patient topics ·{' '}
-                {benchmark.metadata.corpus_trials.toLocaleString()} judged trials ·{' '}
-                {benchmark.metadata.device.toUpperCase()} inference
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-7">
-                {/* Luminous circular SVG ring */}
-                <div className="relative flex h-32 w-32 items-center justify-center">
-                  <svg className="h-32 w-32 -rotate-90" viewBox="0 0 128 128" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="mrrRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#2DD4BF" />
-                        <stop offset="100%" stopColor="#38BDF8" />
-                      </linearGradient>
-                    </defs>
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r={radius}
-                      stroke="rgba(255,255,255,0.09)"
-                      strokeWidth="9"
-                      fill="none"
-                    />
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r={radius}
-                      stroke="url(#mrrRingGrad)"
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                      fill="none"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={dashOffset}
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-bold tracking-tight text-white">
-                      {rerank.mrr_at_10.toFixed(3)}
-                    </span>
-                    <span className="text-[10px] font-medium tracking-wider text-zinc-400">
-                      MRR@10
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-300">
-                    Hybrid RRF + Cross-Encoder
-                  </span>
-                  <p className="text-sm text-zinc-300">
-                    <span className="font-semibold text-white">+{mrrLiftPct}%</span> higher
-                    MRR@10 over lexical baseline
-                  </p>
-                  <p className="text-xs text-zinc-500">
-                    {mrrPct}% reciprocal rank top-10 precision · RRF k={benchmark.metadata.rrf_k}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-white/[0.08] bg-[#070E1A]/75 px-5 py-4 text-xs text-zinc-400 backdrop-blur-md">
-              <div className="font-medium text-zinc-200">Pipeline models</div>
-              <div className="mt-2 space-y-1.5">
-                <div>
-                  <span className="text-zinc-500">Embeddings: </span>
-                  <span className="font-mono text-zinc-300">
-                    {benchmark.metadata.embedding_model}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Reranker: </span>
-                  <span className="font-mono text-zinc-300">
-                    {benchmark.metadata.reranker_model.replace('cross-encoder/', '')}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-zinc-500">Candidates: </span>
-                  <span className="text-zinc-300">
-                    Top-{benchmark.metadata.candidate_k} → Top-{benchmark.metadata.top_k}
-                  </span>
-                </div>
-              </div>
-            </div>
+    <div className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-8 lg:pt-16">
+      {/* Journal-style article header */}
+      <header className="border-b border-[#E6E3DC] pb-8">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0F4C5C]">
+          Retrieval evaluation · NIST benchmark
+        </p>
+        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div>
+            <h1 className="font-serif text-4xl font-medium leading-[1.12] tracking-[-0.02em] text-[#1A1917] sm:text-[2.75rem]">
+              {meta.dataset} Evaluation
+            </h1>
+            <p className="mt-4 max-w-[64ch] text-[15px] leading-relaxed text-[#57534E] sm:text-base">
+              {meta.evaluated_queries} clinical patient topics ·{' '}
+              {meta.corpus_trials.toLocaleString('en-US')} judged trials ·{' '}
+              {meta.device.toUpperCase()} inference. Each pipeline stage is scored on the same
+              judged pool so gains and regressions are directly comparable.
+            </p>
           </div>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 self-end border-l border-[#E6E3DC] pl-6 text-[12.5px]">
+            <dt className="text-[#78716C]">Run date</dt>
+            <dd className="text-[#1A1917]">{evaluatedLabel}</dd>
+            <dt className="text-[#78716C]">Candidates</dt>
+            <dd className="font-mono tabular-nums text-[#1A1917]">
+              top-{meta.candidate_k} → top-{meta.top_k}
+            </dd>
+            <dt className="text-[#78716C]">RRF constant</dt>
+            <dd className="font-mono tabular-nums text-[#1A1917]">k = {meta.rrf_k}</dd>
+            <dt className="text-[#78716C]">Hardware</dt>
+            <dd className="text-[#1A1917]">
+              {meta.cpu_count} CPU cores, {meta.device.toUpperCase()}
+            </dd>
+          </dl>
+        </div>
+      </header>
+
+      {/* Typographic KPI ledger */}
+      <section aria-label="Headline metrics" className="mt-10">
+        <p className="mb-3 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#78716C]">
+          Table 1 · Hybrid + Rerank headline results
+        </p>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-8 lg:grid-cols-4">
+          {kpis.map((k) => (
+            <div key={k.label} className="border-t-2 border-[#1A1917] pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#57534E]">
+                {k.label}
+              </p>
+              <p className="mt-2 font-mono text-[2.4rem] font-medium leading-none tracking-[-0.03em] tabular-nums text-[#1A1917]">
+                {k.value}
+                {k.unit && <span className="ml-1.5 text-[1.1rem] font-normal text-[#78716C]">{k.unit}</span>}
+              </p>
+              <p className="mt-2.5 text-[12.5px] leading-snug text-[#57534E]">{k.note}</p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Overlapping elevated obsidian stat cards */}
-      <div className="mx-auto -mt-12 max-w-5xl px-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0B0F15]/95 p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-md">
-            <div className="flex items-center gap-2 text-xs font-medium text-teal-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
-              <span>MRR@10 · Hybrid + Rerank</span>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tracking-tight text-white">
-                {rerank.mrr_at_10.toFixed(3)}
-              </span>
-              <span className="text-xs text-zinc-500">
-                vs {lexical.mrr_at_10.toFixed(3)} lexical
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0B0F15]/95 p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-md">
-            <div className="flex items-center gap-2 text-xs font-medium text-sky-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-              <span>nDCG@10 · Ranking Quality</span>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tracking-tight text-white">
-                {rerank.ndcg_at_10.toFixed(3)}
-              </span>
-              <span className="text-xs text-zinc-500">
-                {vector.ndcg_at_10.toFixed(3)} dense peak
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0B0F15]/95 p-6 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-md">
-            <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-zinc-400" />
-              <span>p95 Latency · CPU</span>
-            </div>
-            <div className="mt-3 flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold tracking-tight text-white">
-                {Math.round(rerank.latency_ms.p95)}
-                <span className="ml-1 text-base font-normal text-zinc-400">ms</span>
-              </span>
-              <span className="text-xs text-zinc-500">
-                {Math.round(lexical.latency_ms.p95)} ms lexical
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Visual stage comparison bars */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-white/[0.07] bg-[#0B0F15] p-7">
-            <h2 className="text-base font-semibold text-white">MRR@10 by Retrieval Stage</h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              Higher indicates the first relevant trial appears closer to rank #1.
-            </p>
-            <div className="mt-6 space-y-4">
-              {STAGE_ORDER.map((modeKey) => {
-                const val = m[modeKey].mrr_at_10;
-                const isBest = modeKey === 'hybrid_rerank';
-                return (
-                  <div key={modeKey}>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={isBest ? 'font-medium text-white' : 'text-zinc-400'}>
-                        {MODE_META[modeKey].short}
-                      </span>
-                      <span className={`font-mono ${isBest ? 'text-teal-300' : 'text-zinc-400'}`}>
-                        {val.toFixed(4)}
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                      <div
-                        className={`h-full rounded-full ${
-                          isBest
-                            ? 'bg-gradient-to-r from-teal-400 to-sky-400'
-                            : 'bg-zinc-600/70'
-                        }`}
-                        style={{ width: `${Math.round(val * 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/[0.07] bg-[#0B0F15] p-7">
-            <h2 className="text-base font-semibold text-white">nDCG@10 by Retrieval Stage</h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              Measures graded relevance across all top-10 clinical trial positions.
-            </p>
-            <div className="mt-6 space-y-4">
-              {STAGE_ORDER.map((modeKey) => {
-                const val = m[modeKey].ndcg_at_10;
-                const isBest = modeKey === 'vector';
-                const isRerank = modeKey === 'hybrid_rerank';
-                return (
-                  <div key={modeKey}>
-                    <div className="flex items-center justify-between text-xs">
-                      <span
-                        className={
-                          isBest || isRerank ? 'font-medium text-white' : 'text-zinc-400'
-                        }
-                      >
-                        {MODE_META[modeKey].short}
-                      </span>
-                      <span
-                        className={`font-mono ${
-                          isBest
-                            ? 'text-sky-300'
-                            : isRerank
-                              ? 'text-teal-300'
-                              : 'text-zinc-400'
-                        }`}
-                      >
-                        {val.toFixed(4)}
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                      <div
-                        className={`h-full rounded-full ${
-                          isBest
-                            ? 'bg-sky-400'
-                            : isRerank
-                              ? 'bg-teal-400/85'
-                              : 'bg-zinc-600/70'
-                        }`}
-                        style={{ width: `${Math.min(100, Math.round(val * 150))}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Full honest evaluation table */}
-        <div className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0B0F15] p-7">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-base font-semibold text-white">Full Evaluation Breakdown</h2>
-            <span className="text-xs text-zinc-500">
-              Measured on CPU without GPU acceleration
-            </span>
-          </div>
-
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-white/[0.07] text-xs font-medium text-zinc-500">
-                  <th className="pb-3 pr-4">Mode</th>
-                  <th className="pb-3 px-4">Recall@10</th>
-                  <th className="pb-3 px-4">MRR@10</th>
-                  <th className="pb-3 px-4">nDCG@10</th>
-                  <th className="pb-3 px-4">p50 Latency</th>
-                  <th className="pb-3 pl-4 text-right">p95 Latency</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.05]">
-                {STAGE_ORDER.map((modeKey) => {
-                  const row = m[modeKey];
-                  const highlight = modeKey === 'hybrid_rerank';
-                  return (
-                    <tr
-                      key={modeKey}
-                      className={highlight ? 'bg-white/[0.02]' : undefined}
-                    >
-                      <td className="py-3.5 pr-4 font-medium text-zinc-100">
-                        {MODE_META[modeKey].short}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-zinc-300">
-                        {row.recall_at_10.toFixed(4)}
-                      </td>
-                      <td
-                        className={`py-3.5 px-4 font-mono text-xs ${
-                          highlight ? 'font-semibold text-teal-300' : 'text-zinc-300'
-                        }`}
-                      >
-                        {row.mrr_at_10.toFixed(4)}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-zinc-300">
-                        {row.ndcg_at_10.toFixed(4)}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-zinc-400">
-                        {row.latency_ms.p50.toFixed(1)} ms
-                      </td>
-                      <td className="py-3.5 pl-4 text-right font-mono text-xs text-zinc-400">
-                        {row.latency_ms.p95.toFixed(1)} ms
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <p className="mt-5 text-xs leading-relaxed text-zinc-500">
-            Tradeoff note: Dense Vector edges out Hybrid + Rerank on nDCG@10 (0.5118 vs 0.4853)
-            because long TREC patient narratives dilute keyword FTS recall before RRF fusion, while
-            cross-encoder reranking achieves the strongest MRR@10 (0.8827) at 674 ms p95 CPU
-            latency.
+      {/* Stage comparison charts */}
+      <section className="mt-14">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-serif text-[24px] font-medium text-[#1A1917]">Stage-by-stage comparison</h2>
+          <p className="text-[12.5px] italic text-[#78716C]">
+            Lexical BM25/FTS → Hybrid RRF → Dense Vector → Hybrid + Rerank
           </p>
         </div>
-      </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <StageBars
+            title="Figure 1 · MRR@10 by retrieval stage"
+            caption="Higher means the first relevant trial appears closer to rank #1."
+            values={{
+              lexical: m.lexical.mrr_at_10,
+              hybrid: m.hybrid.mrr_at_10,
+              vector: m.vector.mrr_at_10,
+              hybrid_rerank: m.hybrid_rerank.mrr_at_10,
+            }}
+            winner={bestOf('mrr_at_10')}
+          />
+          <StageBars
+            title="Figure 2 · nDCG@10 by retrieval stage"
+            caption="Graded relevance across all ten top-ranked positions."
+            values={{
+              lexical: m.lexical.ndcg_at_10,
+              hybrid: m.hybrid.ndcg_at_10,
+              vector: m.vector.ndcg_at_10,
+              hybrid_rerank: m.hybrid_rerank.ndcg_at_10,
+            }}
+            winner={bestOf('ndcg_at_10')}
+          />
+        </div>
+      </section>
+
+      {/* Academic comparison table */}
+      <section className="mt-14">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-serif text-[24px] font-medium text-[#1A1917]">
+            Table 2 · Full evaluation breakdown
+          </h2>
+          <span className="text-[12.5px] text-[#78716C]">Measured on CPU without GPU acceleration</span>
+        </div>
+
+        <div className="overflow-x-auto bg-white px-5 pb-2 pt-1 shadow-paper sm:px-6">
+          <table className="w-full border-collapse text-left text-[13.5px]">
+            <thead>
+              <tr className="border-b-[1.5px] border-t-2 border-[#1A1917] text-[11px] font-semibold uppercase tracking-[0.1em] text-[#57534E] [border-top-color:#1A1917]">
+                <th scope="col" className="py-2.5 pr-4">Retrieval stage</th>
+                <th scope="col" className="px-4 py-2.5 text-right">Recall@10</th>
+                <th scope="col" className="px-4 py-2.5 text-right">MRR@10</th>
+                <th scope="col" className="px-4 py-2.5 text-right">nDCG@10</th>
+                <th scope="col" className="px-4 py-2.5 text-right">p50 latency</th>
+                <th scope="col" className="py-2.5 pl-4 text-right">p95 latency</th>
+              </tr>
+            </thead>
+            <tbody>
+              {STAGE_ORDER.map((modeKey) => {
+                const row = m[modeKey];
+                const highlight = modeKey === 'hybrid_rerank';
+                const cell = (v: number, best: boolean) =>
+                  `px-4 py-3 text-right font-mono text-[12.5px] tabular-nums ${
+                    best ? 'font-semibold text-[#0F4C5C]' : 'text-[#44403C]'
+                  }`;
+                const bestRecall = Math.max(...STAGE_ORDER.map((k) => m[k].recall_at_10));
+                const bestMrr = Math.max(...STAGE_ORDER.map((k) => m[k].mrr_at_10));
+                const bestNdcg = Math.max(...STAGE_ORDER.map((k) => m[k].ndcg_at_10));
+                return (
+                  <tr
+                    key={modeKey}
+                    className={`border-b border-[#E6E3DC] ${highlight ? 'bg-[#EFF6F5]/70' : ''}`}
+                  >
+                    <td className="py-3 pr-4">
+                      <span className={`${highlight ? 'font-semibold text-[#0F4C5C]' : 'font-medium text-[#1A1917]'}`}>
+                        {MODE_META[modeKey].short}
+                      </span>
+                      <span className="ml-2 hidden text-[11.5px] italic text-[#78716C] sm:inline">
+                        {MODE_META[modeKey].detail}
+                      </span>
+                    </td>
+                    <td className={cell(row.recall_at_10, row.recall_at_10 === bestRecall)}>
+                      {row.recall_at_10.toFixed(4)}
+                    </td>
+                    <td className={cell(row.mrr_at_10, row.mrr_at_10 === bestMrr)}>
+                      {row.mrr_at_10.toFixed(4)}
+                    </td>
+                    <td className={cell(row.ndcg_at_10, row.ndcg_at_10 === bestNdcg)}>
+                      {row.ndcg_at_10.toFixed(4)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-[12.5px] tabular-nums text-[#57534E]">
+                      {row.latency_ms.p50.toFixed(1)} ms
+                    </td>
+                    <td className="py-3 pl-4 text-right font-mono text-[12.5px] tabular-nums text-[#57534E]">
+                      {row.latency_ms.p95.toFixed(1)} ms
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="border-t-[1.5px] border-[#1A1917]" />
+        </div>
+
+        <div className="mt-4 grid gap-6 text-[12.5px] leading-relaxed text-[#57534E] lg:grid-cols-[minmax(0,1fr)_320px]">
+          <p>
+            <span className="font-semibold text-[#1A1917]">Note. </span>
+            Dense Vector edges out Hybrid + Rerank on nDCG@10 ({vector.ndcg_at_10.toFixed(4)} vs{' '}
+            {rerank.ndcg_at_10.toFixed(4)}) because long TREC patient narratives dilute keyword FTS
+            recall before RRF fusion, while cross-encoder reranking achieves the strongest MRR@10 (
+            {rerank.mrr_at_10.toFixed(4)}) at {rerank.latency_ms.p95.toFixed(0)} ms p95 CPU latency.
+            Bold teal figures mark the best value in each column.
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-l border-[#E6E3DC] pl-5 text-[12px]">
+            <dt className="text-[#78716C]">Embeddings</dt>
+            <dd className="font-mono text-[#1A1917]">{meta.embedding_model}</dd>
+            <dt className="text-[#78716C]">Reranker</dt>
+            <dd className="font-mono text-[#1A1917]">{meta.reranker_model}</dd>
+            <dt className="text-[#78716C]">Lexical</dt>
+            <dd className="text-[#1A1917]">PostgreSQL tsvector, GIN index</dd>
+          </dl>
+        </div>
+      </section>
     </div>
   );
 }

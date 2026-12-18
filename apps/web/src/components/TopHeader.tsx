@@ -10,12 +10,17 @@ interface TopHeaderProps {
 }
 
 const NAV_ITEMS: Array<{ id: ActiveView; label: string }> = [
-  { id: 'search', label: 'Search' },
+  { id: 'search', label: 'Trial Search' },
   { id: 'compare', label: 'Compare' },
-  { id: 'benchmarks', label: 'Benchmarks' },
+  { id: 'benchmarks', label: 'TREC Evaluation' },
 ];
 
-export function BrandMark({ size = 28 }: { size?: number }) {
+/**
+ * Clinical-document + botanical-cross emblem.
+ * A protocol page with a folded corner, ruled text lines, and a small
+ * apothecary cross with two leaf strokes at its base.
+ */
+export function BrandMark({ size = 30 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -26,27 +31,30 @@ export function BrandMark({ size = 28 }: { size?: number }) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="8"
-        fill="#0B111A"
-        stroke="rgba(255,255,255,0.12)"
-        strokeWidth="1.25"
-      />
       <path
-        d="M9 12.5V10.5C9 9.67 9.67 9 10.5 9H12.5M19.5 9H21.5C22.33 9 23 9.67 23 10.5V12.5M23 19.5V21.5C23 22.33 22.33 23 21.5 23H19.5M12.5 23H10.5C9.67 23 9 22.33 9 21.5V19.5"
-        stroke="rgba(255,255,255,0.85)"
+        d="M7 3.5H19.5L25 9V28.5H7V3.5Z"
+        stroke="#0F4C5C"
         strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M19.5 3.5V9H25" stroke="#0F4C5C" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M10.5 13H21.5" stroke="#0F4C5C" strokeWidth="1.2" strokeLinecap="round" opacity="0.45" />
+      <path
+        d="M14.25 16.25V22.75M11 19.5H17.5"
+        stroke="#0F4C5C"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
+      {/* Botanical sprig rising from the lower-right of the page */}
+      <path d="M21.5 26.5C21.3 23.6 20.6 21.6 19.6 19.9" stroke="#0F4C5C" strokeWidth="1.1" strokeLinecap="round" />
       <path
-        d="M16 11.5V20.5M11.5 16H20.5"
-        stroke="#2DD4BF"
-        strokeWidth="2"
-        strokeLinecap="round"
+        d="M21.1 23.9C19.3 23.9 18.1 22.9 17.8 21.2C19.6 21.1 20.8 22.1 21.1 23.9Z"
+        fill="#0F4C5C"
+      />
+      <path
+        d="M21.35 25.4C22.9 25.1 23.9 24 24.1 22.4C22.5 22.6 21.5 23.7 21.35 25.4Z"
+        fill="#0F4C5C"
+        opacity="0.7"
       />
     </svg>
   );
@@ -54,20 +62,25 @@ export function BrandMark({ size = 28 }: { size?: number }) {
 
 export function TopHeader({ activeView, onChangeView }: TopHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#05070A]/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+    <header className="sticky top-0 z-40 border-b border-[#E6E3DC] bg-[#FAF9F6]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[68px] max-w-[1180px] items-stretch justify-between px-6 lg:px-8">
         <button
           type="button"
           onClick={() => onChangeView('search')}
-          className="group flex items-center gap-2.5 text-left focus:outline-none"
+          className="flex items-center gap-3 text-left"
         >
-          <BrandMark size={28} />
-          <span className="text-[15px] font-semibold tracking-[-0.02em] text-white">
-            Protocol Clarifier
+          <BrandMark size={30} />
+          <span className="flex flex-col leading-none">
+            <span className="font-serif text-[21px] font-semibold tracking-[-0.01em] text-[#1A1917]">
+              Protocol Clarifier
+            </span>
+            <span className="mt-1 hidden text-[10px] font-medium uppercase tracking-[0.16em] text-[#78716C] sm:block">
+              Trial eligibility workstation
+            </span>
           </span>
         </button>
 
-        <nav className="flex items-center gap-8" aria-label="Primary">
+        <nav className="flex items-stretch gap-7" aria-label="Primary">
           {NAV_ITEMS.map((item) => {
             const active = activeView === item.id;
             return (
@@ -75,23 +88,23 @@ export function TopHeader({ activeView, onChangeView }: TopHeaderProps) {
                 key={item.id}
                 type="button"
                 onClick={() => onChangeView(item.id)}
-                className={`relative py-5 text-sm font-medium transition-colors ${
-                  active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex items-center text-[13.5px] transition-colors ${
+                  active
+                    ? 'font-semibold text-[#0F4C5C]'
+                    : 'font-medium text-[#57534E] hover:text-[#1A1917]'
                 }`}
               >
                 {item.label}
-                {active && (
-                  <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-teal-400" />
-                )}
+                <span
+                  className={`absolute inset-x-0 bottom-[-1px] h-[2px] transition-colors ${
+                    active ? 'bg-[#0F4C5C]' : 'bg-transparent'
+                  }`}
+                />
               </button>
             );
           })}
         </nav>
-
-        <div className="hidden items-center gap-2 text-xs text-zinc-500 sm:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-teal-400/90" />
-          <span>ClinicalTrials.gov v2</span>
-        </div>
       </div>
     </header>
   );
