@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Protocol Clarifier — Clinical Trial Search & Eligibility Auditor',
   description:
-    'Plain-English clinical trial search over ClinicalTrials.gov v2 using PostgreSQL tsvector + pgvector hybrid retrieval, cross-encoder reranking, and deterministic PASS/FAIL/UNKNOWN eligibility auditing.',
+    'Plain-English clinical trial search over ClinicalTrials.gov v2 using PostgreSQL tsvector + pgvector hybrid retrieval, cross-encoder reranking, and deterministic eligibility auditing.',
 };
 
 export default function RootLayout({
@@ -26,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] antialiased selection:bg-teal-100 selection:text-teal-900">
+    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen bg-[#05070A] font-sans text-[#F4F6F9] antialiased selection:bg-teal-400/20 selection:text-teal-200">
         {children}
       </body>
     </html>

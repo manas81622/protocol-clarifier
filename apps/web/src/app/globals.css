@@ -2,19 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  html {
-    background-color: #f8fafc;
-    color: #0f172a;
-  }
-
-  body {
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
+:root {
+  color-scheme: dark;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+html,
+body {
+  background-color: #05070a;
+  color: #f4f6f9;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.hero-ambient {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgba(45, 212, 191, 0.085), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 78% 12%, rgba(56, 189, 248, 0.065), transparent 70%);
+}
+
+.benchmark-hero-bg {
+  background:
+    radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.14), transparent 42%),
+    radial-gradient(circle at 18% 72%, rgba(45, 212, 191, 0.09), transparent 45%),
+    linear-gradient(180deg, #081220 0%, #0a1729 65%, #05070a 100%);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #05070a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
 }

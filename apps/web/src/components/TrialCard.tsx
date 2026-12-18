@@ -3,242 +3,231 @@
 import React, { useState } from 'react';
 import type { AuditCriterionVerdict, SearchResultTrial } from '@/lib/types';
 
-function formatAgeRange(min: number | null, max: number | null): string {
-  if (min !== null && max !== null) return `Ages ${min}–${max}`;
-  if (min !== null) return `Ages ${min}+`;
-  if (max !== null) return `Up to ${max} yrs`;
-  return 'All ages';
+interface TrialCardProps {
+  trial: SearchResultTrial;
+  rank: number;
 }
 
-function overallStatusStyle(status: string): { label: string; classes: string } {
+function formatPhase(phases: string[]): string {
+  if (!phases || phases.length === 0) return 'Observational / N/A';
+  return phases
+    .map((p) =>
+      p
+        .replace('EARLY_PHASE1', 'Early Phase 1')
+        .replace('PHASE', 'Phase ')
+        .replace('NA', 'N/A'),
+    )
+    .join(' / ');
+}
+
+function formatLocation(trial: SearchResultTrial): string | null {
+  const loc = trial.locations?.[0];
+  if (!loc) return null;
+  const parts = [loc.city, loc.state || loc.country].filter(Boolean);
+  if (parts.length === 0) return null;
+  const extra = trial.locations.length > 1 ? ` +${trial.locations.length - 1}` : '';
+  return `${parts.join(', ')}${extra}`;
+}
+
+function statusPill(status: 'ELIGIBLE_CANDIDATE' | 'LIKELY_INELIGIBLE' | 'NEEDS_REVIEW') {
   if (status === 'ELIGIBLE_CANDIDATE') {
     return {
-      label: 'ELIGIBLE CANDIDATE',
-      classes: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+      label: 'Eligible candidate',
+      cls: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
+      dot: 'bg-emerald-400',
     };
   }
   if (status === 'LIKELY_INELIGIBLE') {
     return {
-      label: 'LIKELY INELIGIBLE',
-      classes: 'border-rose-200 bg-rose-50 text-rose-800',
+      label: 'Likely ineligible',
+      cls: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
+      dot: 'bg-rose-400',
     };
   }
   return {
-    label: 'NEEDS REVIEW',
-    classes: 'border-amber-200 bg-amber-50 text-amber-800',
+    label: 'Needs review',
+    cls: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+    dot: 'bg-amber-400',
   };
 }
 
-function verdictPillClasses(verdict: AuditCriterionVerdict['verdict']): string {
+function verdictStyle(verdict: AuditCriterionVerdict['verdict']) {
   if (verdict === 'PASS') {
-    return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+    return { dot: 'bg-emerald-400', label: 'Clears', text: 'text-emerald-300/90' };
   }
   if (verdict === 'FAIL') {
-    return 'border-rose-200 bg-rose-50 text-rose-800';
+    return { dot: 'bg-rose-400', label: 'Conflict', text: 'text-rose-300/90' };
   }
-  return 'border-amber-200 bg-amber-50 text-amber-800';
+  return { dot: 'bg-amber-400/80', label: 'Verify', text: 'text-zinc-400' };
 }
 
-function sortVerdicts(verdicts: AuditCriterionVerdict[]): AuditCriterionVerdict[] {
-  const rank = { FAIL: 0, PASS: 1, UNKNOWN: 2 } as const;
-  return [...verdicts].sort((a, b) => rank[a.verdict] - rank[b.verdict]);
-}
-
-interface TrialCardProps {
-  trial: SearchResultTrial;
-  rank: number;
-  compact?: boolean;
-}
-
-export function TrialCard({ trial, rank, compact = false }: TrialCardProps) {
+export function TrialCard({ trial, rank }: TrialCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   const audit = trial.eligibilityAudit;
-  const allVerdicts = audit
-    ? sortVerdicts([...audit.inclusionVerdicts, ...audit.exclusionVerdicts])
+  const allVerdicts: AuditCriterionVerdict[] = audit
+    ? [...audit.inclusionVerdicts, ...audit.exclusionVerdicts]
     : [];
-  const previewCount = compact ? 2 : 4;
-  const visibleVerdicts = expanded ? allVerdicts : allVerdicts.slice(0, previewCount);
-  const hiddenCount = Math.max(0, allVerdicts.length - visibleVerdicts.length);
 
-  const firstLoc = trial.locations?.[0];
-  const locText = firstLoc
-    ? [firstLoc.city, firstLoc.state || firstLoc.country].filter(Boolean).join(', ')
-    : null;
+  // Prioritize FAIL first, then PASS, then UNKNOWN for scannable preview
+  const priorityOrder = { FAIL: 0, PASS: 1, UNKNOWN: 2 };
+  const previewVerdicts = [...allVerdicts]
+    .sort((a, b) => priorityOrder[a.verdict] - priorityOrder[b.verdict])
+    .slice(0, 4);
 
-  const overall = audit ? overallStatusStyle(audit.summary.overallStatus) : null;
+  const locStr = formatLocation(trial);
+  const pill = audit ? statusPill(audit.summary.overallStatus) : null;
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-card transition-colors hover:border-slate-300">
-      {/* Top Row: NCT + Phase + Status | Verdict + Counts */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-medium text-slate-400 tabular-nums">
-            #{rank}
-          </span>
-          <a
-            href={trial.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded border border-teal-200 bg-teal-50/80 px-2 py-0.5 font-mono text-xs font-semibold text-teal-800 transition-colors hover:bg-teal-100"
-          >
-            {trial.nctId}
-          </a>
-          {trial.phases.length > 0 && (
-            <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600">
-              {trial.phases.join(' / ')}
-            </span>
+    <article className="rounded-2xl border border-white/[0.07] bg-[#0B0F15] p-6 transition-colors hover:border-white/[0.13] sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+          <span className="font-mono text-zinc-400">{trial.nctId}</span>
+          <span className="opacity-40">·</span>
+          <span>{formatPhase(trial.phases)}</span>
+          {locStr && (
+            <>
+              <span className="opacity-40">·</span>
+              <span>{locStr}</span>
+            </>
           )}
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            {trial.overallStatus}
-          </span>
         </div>
 
-        {audit && overall && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-tight ${overall.classes}`}
-            >
-              {overall.label}
-            </span>
-            <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] tabular-nums">
-              <span className="font-semibold text-emerald-700">
-                {audit.summary.passCount}P
-              </span>
-              <span className="text-slate-300">/</span>
-              <span className="font-semibold text-rose-700">
-                {audit.summary.failCount}F
-              </span>
-              <span className="text-slate-300">/</span>
-              <span className="font-semibold text-amber-700">
-                {audit.summary.unknownCount}U
-              </span>
-            </div>
-          </div>
+        {pill && (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${pill.cls}`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${pill.dot}`} />
+            {pill.label}
+          </span>
         )}
       </div>
 
-      {/* Title */}
-      <h3
-        className={`mt-2.5 font-semibold leading-snug text-slate-900 ${
-          compact ? 'text-[13px]' : 'text-[15px]'
-        }`}
-      >
+      <h3 className="mt-3 text-[18px] font-semibold leading-snug tracking-[-0.015em] text-zinc-50 sm:text-[19px]">
         {trial.briefTitle}
       </h3>
 
-      {/* Metadata strip */}
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
-        <span>{formatAgeRange(trial.minAgeYears, trial.maxAgeYears)}</span>
-        <span className="text-slate-300">·</span>
-        <span>Sex: {trial.sex || 'ALL'}</span>
-        {trial.conditions.length > 0 && (
-          <>
-            <span className="text-slate-300">·</span>
-            <span className="truncate max-w-[380px] text-slate-600">
-              {trial.conditions.slice(0, 3).join(', ')}
-            </span>
-          </>
-        )}
-        {locText && !compact && (
-          <>
-            <span className="text-slate-300">·</span>
-            <span>{locText}</span>
-          </>
-        )}
-      </div>
+      {trial.snippet && (
+        <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-zinc-400">
+          {trial.snippet}
+        </p>
+      )}
 
-      {/* Retrieval diagnostics */}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-500 tabular-nums">
-        <span>
-          score <strong className="font-semibold text-slate-800">{trial.score.toFixed(4)}</strong>
-        </span>
-        {trial.lexicalRank !== null && <span>lex #{trial.lexicalRank}</span>}
-        {trial.vectorRank !== null && <span>vec #{trial.vectorRank}</span>}
-        {trial.rrfScore !== null && <span>rrf {trial.rrfScore.toFixed(4)}</span>}
-        {trial.rerankScore !== null && (
-          <span>
-            rerank <strong className="font-medium text-blue-700">{trial.rerankScore.toFixed(2)}</strong>
-          </span>
-        )}
-      </div>
-
-      {/* Audited Eligibility Criteria */}
-      {!compact && allVerdicts.length > 0 && (
-        <div className="mt-3.5 overflow-hidden rounded-lg border border-slate-200/90 bg-slate-50/60">
-          <div className="flex items-center justify-between border-b border-slate-200/80 bg-slate-100/70 px-3 py-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-              Audited Eligibility Rules ({allVerdicts.length})
-            </span>
-            <span className="font-mono text-[10px] text-slate-500">
-              Parsed Protocol Threshold vs. Patient Lab
-            </span>
-          </div>
-
-          <div className="divide-y divide-slate-200/70">
-            {visibleVerdicts.map((v, idx) => (
-              <div
-                key={`${trial.nctId}-${idx}`}
-                className="flex items-start gap-2.5 px-3 py-2 text-xs"
-              >
-                <span
-                  className={`mt-0.5 inline-flex w-[62px] shrink-0 justify-center rounded border py-0.5 font-mono text-[10px] font-semibold ${verdictPillClasses(
-                    v.verdict,
-                  )}`}
+      {previewVerdicts.length > 0 && (
+        <div className="mt-5 overflow-hidden rounded-xl border border-white/[0.05] bg-[#070A0F]">
+          <div className="divide-y divide-white/[0.04]">
+            {previewVerdicts.map((v, i) => {
+              const vs = verdictStyle(v.verdict);
+              return (
+                <div
+                  key={`${v.section}-${v.parsedRule}-${i}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[13px]"
                 >
-                  {v.verdict}
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] uppercase text-slate-600">
-                      {v.section === 'inclusion' ? 'INCL' : 'EXCL'}
-                    </span>
-                    <span className="font-mono text-[12px] font-medium text-slate-900">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${vs.dot}`} />
+                    <span className="truncate font-medium text-zinc-200">
                       {v.parsedRule}
                     </span>
-                    <span className="text-slate-300">→</span>
-                    {v.patientValue ? (
-                      <span
-                        className={`font-mono text-[11px] font-medium ${
-                          v.verdict === 'FAIL'
-                            ? 'text-rose-700'
-                            : v.verdict === 'PASS'
-                              ? 'text-emerald-700'
-                              : 'text-slate-600'
-                        }`}
-                      >
-                        Patient: {v.patientValue}
-                      </span>
-                    ) : (
-                      <span className="font-mono text-[11px] text-amber-700">
-                        Patient lab not provided
-                      </span>
-                    )}
+                    <span className="hidden text-xs text-zinc-600 sm:inline">
+                      {v.section === 'exclusion' ? 'Exclusion' : 'Inclusion'}
+                    </span>
                   </div>
-                  <p
-                    className="mt-0.5 truncate text-[11px] text-slate-500"
-                    title={v.line}
-                  >
-                    {v.line}
-                  </p>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-zinc-500">
+                      {v.patientValue ? `Patient: ${v.patientValue}` : 'Lab not supplied'}
+                    </span>
+                    <span className={`font-medium ${vs.text}`}>{vs.label}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+        </div>
+      )}
 
-          {(hiddenCount > 0 || expanded) && allVerdicts.length > previewCount && (
-            <button
-              type="button"
-              onClick={() => setExpanded((prev) => !prev)}
-              className="w-full border-t border-slate-200/80 bg-white px-3 py-1.5 text-center text-[11px] font-medium text-teal-700 transition-colors hover:bg-slate-50"
-            >
-              {expanded
-                ? 'Collapse criteria'
-                : `Show all ${allVerdicts.length} audited criteria (+${hiddenCount} more)`}
-            </button>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.05] pt-4">
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition-colors hover:text-zinc-200"
+        >
+          <span>
+            {expanded
+              ? 'Hide protocol audit & retrieval details'
+              : 'View full protocol audit & retrieval details'}
+          </span>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            className={`transition-transform ${expanded ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          >
+            <path
+              d="M3 4.5L6 7.5L9 4.5"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+
+        <a
+          href={trial.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 transition-colors hover:text-teal-300"
+        >
+          <span>ClinicalTrials.gov</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      {expanded && (
+        <div className="mt-4 space-y-4 rounded-xl border border-white/[0.06] bg-[#070A0F] p-5 text-xs">
+          {audit && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-400">
+                <span className="font-medium text-zinc-200">Verbatim protocol audit</span>
+                <span>
+                  {audit.summary.passCount} cleared · {audit.summary.failCount} conflict ·{' '}
+                  {audit.summary.unknownCount} to verify
+                </span>
+              </div>
+              <div className="space-y-2">
+                {allVerdicts.map((v, i) => {
+                  const vs = verdictStyle(v.verdict);
+                  return (
+                    <div
+                      key={`full-${i}`}
+                      className="rounded-lg border border-white/[0.05] bg-white/[0.015] p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-200">{v.parsedRule}</span>
+                        <span className={`font-medium ${vs.text}`}>{v.verdict}</span>
+                      </div>
+                      <p className="mt-1 text-zinc-400">{v.line}</p>
+                      <p className="mt-1 text-[11px] text-zinc-500">{v.reason}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
+
+          <div className="border-t border-white/[0.06] pt-3">
+            <div className="font-medium text-zinc-300">Retrieval telemetry</div>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-[11px] text-zinc-500">
+              <span>Rank #{rank}</span>
+              <span>Score {trial.score.toFixed(4)}</span>
+              {trial.lexicalRank != null && <span>Lexical #{trial.lexicalRank}</span>}
+              {trial.vectorRank != null && <span>Vector #{trial.vectorRank}</span>}
+              {trial.rrfScore != null && <span>RRF {trial.rrfScore.toFixed(4)}</span>}
+              {trial.rerankScore != null && <span>Rerank {trial.rerankScore.toFixed(2)}</span>}
+            </div>
+          </div>
         </div>
       )}
     </article>

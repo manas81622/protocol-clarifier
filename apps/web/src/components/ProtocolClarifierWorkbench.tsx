@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ALL_MODES, MODE_META, PRESET_VIGNETTES } from '@/lib/presets';
+import { ALL_MODES, CONSTRAINT_META, MODE_META, PRESET_VIGNETTES } from '@/lib/presets';
 import type {
   BenchmarkReport,
   ConstraintMode,
@@ -12,24 +12,11 @@ import type {
 } from '@/lib/types';
 import { BenchmarkView } from './BenchmarkView';
 import { CompareView } from './CompareView';
-import { LatencyBar } from './LatencyBar';
-import { EMPTY_PROFILE, PatientProfileSidebar } from './PatientProfileSidebar';
-import { TopHeader, type ActiveView } from './TopHeader';
+import { EMPTY_PROFILE, PatientProfileDrawer } from './PatientProfileDrawer';
+import { BrandMark, TopHeader, type ActiveView } from './TopHeader';
 import { TrialCard } from './TrialCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-
-const PHASE_OPTIONS = [
-  { value: '', label: 'All Phases' },
-  { value: 'PHASE1', label: 'Phase 1' },
-  { value: 'PHASE2', label: 'Phase 2' },
-  { value: 'PHASE3', label: 'Phase 3' },
-];
-
-const STATUS_OPTIONS = [
-  { value: 'RECRUITING', label: 'Recruiting' },
-  { value: '', label: 'Any Status' },
-];
 
 function serializeProfile(form: PatientProfileForm): Record<string, unknown> | undefined {
   const out: Record<string, unknown> = {};
@@ -61,7 +48,7 @@ function serializeProfile(form: PatientProfileForm): Record<string, unknown> | u
 export default function ProtocolClarifierWorkbench() {
   const defaultPreset = PRESET_VIGNETTES[0];
 
-  const [activeTab, setActiveTab] = useState<ActiveView>('search');
+  const [activeView, setActiveView] = useState<ActiveView>('search');
   const [query, setQuery] = useState(defaultPreset.query);
   const [mode, setMode] = useState<SearchMode>('hybrid_rerank');
   const [constraintMode, setConstraintMode] = useState<ConstraintMode>('boost');
@@ -71,6 +58,7 @@ export default function ProtocolClarifierWorkbench() {
 
   const [profile, setProfile] = useState<PatientProfileForm>(defaultPreset.profile);
   const [activePresetId, setActivePresetId] = useState<string | null>(defaultPreset.id);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -189,201 +177,195 @@ export default function ProtocolClarifierWorkbench() {
     void executeSingleSearch();
   }, [executeSingleSearch]);
 
-  function handleApplyPreset(preset: PresetVignette) {
+  const handleViewChange = (next: ActiveView) => {
+    setActiveView(next);
+    if (next === 'compare' && Object.keys(compareResp).length === 0) {
+      void executeCompareSearch();
+    }
+  };
+
+  const handleSelectPreset = (preset: PresetVignette) => {
     setActivePresetId(preset.id);
     setQuery(preset.query);
     setProfile(preset.profile);
     void executeSingleSearch({ q: preset.query, prof: preset.profile });
-  }
+  };
 
-  function handleProfilePatch(patch: Partial<PatientProfileForm>) {
+  const handleUpdateField = (key: keyof PatientProfileForm, value: string) => {
     setActivePresetId(null);
-    setProfile((prev) => ({ ...prev, ...patch }));
-  }
+    setProfile((prev) => ({ ...prev, [key]: value }));
+  };
 
-  function handleClearProfile() {
+  const handleClearProfile = () => {
     setActivePresetId(null);
     setProfile(EMPTY_PROFILE);
-  }
+  };
 
-  function handleModeSelect(m: SearchMode) {
-    setMode(m);
-    void executeSingleSearch({ m });
-  }
-
-  function handleConstraintModeChange(cm: ConstraintMode) {
-    setConstraintMode(cm);
-    void executeSingleSearch({ cm });
-  }
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void executeSingleSearch();
+  };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <TopHeader activeTab={activeTab} onTabChange={setActiveTab} />
+    <div className="flex min-h-screen flex-col bg-[#05070A] text-[#F4F6F9]">
+      <TopHeader activeView={activeView} onChangeView={handleViewChange} />
 
-      <main className="mx-auto max-w-[1380px] px-4 py-5 sm:px-6">
-        {activeTab === 'search' && (
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-            <PatientProfileSidebar
-              profile={profile}
-              activePresetId={activePresetId}
-              constraintMode={constraintMode}
-              onChangeProfile={handleProfilePatch}
-              onApplyPreset={handleApplyPreset}
-              onClearProfile={handleClearProfile}
-              onConstraintModeChange={handleConstraintModeChange}
-              onApplyAndSearch={() => void executeSingleSearch()}
-              loading={loading}
-            />
+      <main className="flex-1">
+        {activeView === 'search' && (
+          <div className="hero-ambient">
+            {/* Editorial Search Hero */}
+            <section className="mx-auto max-w-5xl px-6 pb-7 pt-10 text-center sm:pt-11">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 py-1 text-xs text-zinc-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                <span>1,300 Recruiting Trials · Deterministic Eligibility Audit</span>
+              </div>
 
-            <div className="min-w-0 flex-1 space-y-4">
-              {/* Search & Filter Controls */}
+              <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-[-0.035em] text-white sm:text-5xl">
+                Find trials your labs{' '}
+                <span className="bg-gradient-to-r from-teal-300 via-cyan-300 to-sky-400 bg-clip-text text-transparent">
+                  actually clear.
+                </span>
+              </h1>
+
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+                Hybrid clinical trial retrieval over ClinicalTrials.gov v2 with deterministic
+                lab-threshold verification—no LLM guesswork.
+              </p>
+
+              {/* Tactile Dark-Glass Search Bar */}
               <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void executeSingleSearch();
-                }}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-card"
+                onSubmit={handleSearchSubmit}
+                className="mx-auto mt-7 flex max-w-3xl items-center gap-2 rounded-2xl border border-white/[0.11] bg-[#0B0F15]/95 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.75)] transition-colors focus-within:border-teal-400/40"
               >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="relative min-w-[260px] flex-1">
-                    <input
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Describe condition, line of therapy, or target biomarker..."
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/15"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="rounded-lg bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-50"
-                  >
-                    {loading ? 'Searching...' : 'Search Trials'}
-                  </button>
-                </div>
-
-                {/* Mode pills + Phase/Status/Location filters */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 text-[11px] font-medium text-slate-500">
-                      Retrieval:
-                    </span>
-                    {(['hybrid_rerank', 'hybrid', 'vector', 'lexical'] as SearchMode[]).map(
-                      (m) => {
-                        const active = mode === m;
-                        return (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => handleModeSelect(m)}
-                            className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                              active
-                                ? 'border-teal-600 bg-teal-50 text-teal-900'
-                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
-                            }`}
-                          >
-                            {MODE_META[m].label}
-                          </button>
-                        );
-                      },
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5">
-                      {STATUS_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.label}
-                          type="button"
-                          onClick={() => {
-                            setStatus(opt.value);
-                            void executeSingleSearch({ st: opt.value });
-                          }}
-                          className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                            status === opt.value
-                              ? 'bg-white text-slate-900 shadow-xs'
-                              : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <select
-                      aria-label="Trial phase"
-                      value={phase}
-                      onChange={(e) => {
-                        const nextPhase = e.target.value;
-                        setPhase(nextPhase);
-                        void executeSingleSearch({ ph: nextPhase });
-                      }}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
-                    >
-                      {PHASE_OPTIONS.map((opt) => (
-                        <option key={opt.label} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-
-                    <input
-                      type="text"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      placeholder="City or state"
-                      className="w-28 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-700 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  className="ml-3 shrink-0 text-zinc-500"
+                  aria-hidden="true"
+                >
+                  <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.6" />
+                  <path
+                    d="M13.5 13.5L17 17"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Describe condition, stage, biomarker, or prior treatment..."
+                  className="flex-1 bg-transparent px-2 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none sm:text-[15px]"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-[#05070A] transition-opacity hover:opacity-90 disabled:opacity-50 sm:text-sm"
+                >
+                  {loading ? 'Searching…' : 'Search'}
+                </button>
               </form>
 
+              {/* Progressive-Disclosure Patient Profile Bar + Drawer */}
+              <div className="text-left">
+                <PatientProfileDrawer
+                  profile={profile}
+                  activePresetId={activePresetId}
+                  mode={mode}
+                  constraintMode={constraintMode}
+                  phase={phase}
+                  status={status}
+                  location={location}
+                  isOpen={drawerOpen}
+                  onToggleOpen={() => setDrawerOpen((prev) => !prev)}
+                  onSelectPreset={handleSelectPreset}
+                  onUpdateField={handleUpdateField}
+                  onClearProfile={handleClearProfile}
+                  onChangeMode={setMode}
+                  onChangeConstraintMode={setConstraintMode}
+                  onChangePhase={setPhase}
+                  onChangeStatus={setStatus}
+                  onChangeLocation={setLocation}
+                  onApply={() => void executeSingleSearch()}
+                />
+              </div>
+            </section>
+
+            {/* Results Feed */}
+            <section className="mx-auto max-w-3xl px-6 pb-24">
               {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
-                  Unable to reach API ({API_URL}): {error}
+                <div className="mb-6 rounded-2xl border border-rose-500/25 bg-rose-500/10 px-5 py-4 text-sm text-rose-200">
+                  Unable to reach the search API ({error}). Ensure the local NestJS and ML
+                  services are running.
                 </div>
               )}
 
               {singleResp && (
                 <>
-                  <LatencyBar
-                    resultCount={singleResp.results.length}
-                    mode={singleResp.mode}
-                    constraintMode={singleResp.constraintMode}
-                    timings={singleResp.timingsMs}
-                  />
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+                    <span>
+                      <strong className="font-medium text-zinc-200">
+                        {singleResp.results.length} trials
+                      </strong>{' '}
+                      ranked by {MODE_META[singleResp.mode].short} ·{' '}
+                      {CONSTRAINT_META[singleResp.constraintMode].label} mode
+                    </span>
+                    <span className="font-mono text-zinc-500">
+                      {Math.round(singleResp.timingsMs.totalMs)} ms
+                    </span>
+                  </div>
 
-                  <div className="space-y-3">
-                    {singleResp.results.map((trial, idx) => (
-                      <TrialCard key={trial.nctId} trial={trial} rank={idx + 1} />
+                  <div className="space-y-4">
+                    {singleResp.results.map((trial, index) => (
+                      <TrialCard key={trial.nctId} trial={trial} rank={index + 1} />
                     ))}
-                    {singleResp.results.length === 0 && (
-                      <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-                        No matching trials under current filters. Try switching Constraint Mode to
-                        &ldquo;Boost&rdquo; or broadening the phase filter.
-                      </div>
-                    )}
                   </div>
                 </>
               )}
-            </div>
+
+              {!singleResp && !error && loading && (
+                <div className="space-y-4">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="h-44 animate-pulse rounded-2xl border border-white/[0.06] bg-[#0B0F15]"
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
 
-        {activeTab === 'compare' && (
+        {activeView === 'compare' && (
           <CompareView
             query={query}
-            onQueryChange={setQuery}
+            onChangeQuery={setQuery}
             onRunCompare={executeCompareSearch}
             loading={loading}
-            error={error}
-            compareResp={compareResp}
+            responses={compareResp}
           />
         )}
 
-        {activeTab === 'benchmark' && <BenchmarkView benchmark={benchmark} />}
+        {activeView === 'benchmarks' && <BenchmarkView benchmark={benchmark} />}
       </main>
+
+      <footer className="border-t border-white/[0.06] bg-[#05070A]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-zinc-500">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={20} />
+            <span className="font-medium text-zinc-300">Protocol Clarifier</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-6">
+            <span>PostgreSQL tsvector + pgvector</span>
+            <span>TREC Clinical Trials 2021</span>
+            <span>Research prototype · Not medical advice</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

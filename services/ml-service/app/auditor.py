@@ -203,7 +203,7 @@ def parse_numeric_constraints(line: str) -> list[NumericBound]:
 
 
 BIOMARKER_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("EGFR", re.compile(r"\begfr\b(?!\s*(?:>=|<=|>|<|≥|≤)\s*\d+\s*ml)", re.IGNORECASE)),
+    ("EGFR", re.compile(r"\begfr\b(?!\s*[-]?\s*tki|\s*(?:>=|<=|>|<|≥|≤)\s*\d+\s*ml)", re.IGNORECASE)),
     ("ALK", re.compile(r"\balk\b", re.IGNORECASE)),
     ("KRAS", re.compile(r"\bkras\b", re.IGNORECASE)),
     ("ROS1", re.compile(r"\bros1\b", re.IGNORECASE)),
@@ -213,6 +213,11 @@ BIOMARKER_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("PD-L1", re.compile(r"\bpd-?l1\b", re.IGNORECASE)),
     ("MSI-H", re.compile(r"\bmsi-?h\b", re.IGNORECASE)),
 ]
+
+NEGATED_THERAPY_RE = re.compile(
+    r"\b(?:must\s+not\s+(?:have|be|receive)|no\s+prior|without\s+prior|prior\s+.{0,40}\bis\s+not\s+(?:allowed|permitted)|cannot\s+have\s+(?:received|had)|have\s+not\s+(?:previously\s+)?(?:received|had)|not\s+(?:previously\s+)?(?:received|treated)|excluded|na[iï]ve\s+to)\b",
+    re.IGNORECASE,
+)
 
 THERAPY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("EGFR-TKI", re.compile(r"\begfr[\s-]?tki\b|\bosimertinib\b", re.IGNORECASE)),
@@ -408,12 +413,20 @@ def audit_trial_eligibility(
             if matched_tx:
                 label = matched_tx[0]
                 has_tx = any(t.lower() in patient_therapies for t in matched_tx)
-                if section == "inclusion":
+                is_negated = section == "inclusion" and bool(NEGATED_THERAPY_RE.search(line))
+                if section == "inclusion" and not is_negated:
                     verdict = "PASS" if has_tx else "UNKNOWN"
                     reason = (
                         f"Prior therapy '{label}' matches patient history -> PASS"
                         if has_tx
                         else f"Verify prior therapy requirement ({label})"
+                    )
+                elif is_negated:
+                    verdict = "FAIL" if has_tx else "UNKNOWN"
+                    reason = (
+                        f"Criterion prohibits prior '{label}', which is in patient history -> FAIL"
+                        if has_tx
+                        else f"Confirm no prior {label} (prohibited by criterion)"
                     )
                 else:
                     verdict = "FAIL" if has_tx else "UNKNOWN"

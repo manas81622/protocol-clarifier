@@ -80,3 +80,25 @@ def test_eligibility_audit_http_endpoint():
         assert body["summary"]["failCount"] == 0
         assert body["summary"]["passCount"] == 4
         assert body["summary"]["unknownCount"] == 1
+
+def test_negated_inclusion_prior_therapy_triggers_fail():
+    profile = PatientProfile(
+        age=58,
+        sex="FEMALE",
+        priorTherapies=["platinum chemotherapy", "EGFR-TKI"],
+    )
+    res = audit_trial_eligibility(
+        profile=profile,
+        inclusion_lines=[
+            "Participants must not have previously received osimertinib",
+            "No prior platinum chemotherapy is permitted",
+            "Cannot have received prior EGFR-TKI therapy",
+        ],
+        exclusion_lines=[],
+        trial_min_age=18,
+    )
+    tx_verdicts = [v for v in res.inclusion_verdicts if v.parsed_rule.startswith("Therapy:")]
+    assert len(tx_verdicts) == 3
+    assert all(v.verdict == "FAIL" for v in tx_verdicts)
+    assert res.summary.fail_count == 3
+    assert res.summary.overall_status == "LIKELY_INELIGIBLE"
